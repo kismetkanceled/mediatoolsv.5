@@ -1,223 +1,466 @@
-# GenieHelper Media Hub
+# Impact Genie - AI Content Assistant Platform
 
-A Flask-based web application for media processing operations including image conversion, video compression, cropping, resizing, and YouTube downloads. Features an interactive dashboard UI with drill-down navigation and a Chrome browser extension.
+> Built by Anthropic & EthosX
 
-**Live URL:** [https://impactgenie.me](https://impactgenie.me)
-
-## Features
-
-### Media Operations
-- **Image Conversion** - Convert between JPG, PNG, WebP, GIF, BMP formats
-- **Image Resize** - Scale images by percentage
-- **Image Crop** - Interactive cropping with visual editor
-- **Video Compression** - Balanced, Compact, and Extreme presets (CRF 23/28/32)
-- **Video Resize** - Scale to target resolutions (720p, 1080p, etc.)
-- **Video Crop** - Frame selection and cropping
-- **Video Trim** - Cut segments from videos
-- **Video Join** - Merge multiple video files
-- **YouTube Download** - Download videos via yt-dlp
-- **Document Conversion** - PDF, DOCX, Markdown, HTML support
-
-### User Interface
-- Interactive logo-driven hub with drill-down navigation
-- Dark theme with glassmorphism design
-- HTMX-powered dynamic updates
-- Mobile-responsive (2-col → 5-col grid)
-- Real-time task queue monitoring
-
-### Browser Extension
-- Chrome extension for quick access
-- Context menu integration
-- Direct media uploads from browser
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Backend | Flask 3.1, Python 3.12 |
-| Frontend | Jinja2, Tailwind CSS, HTMX |
-| Media Processing | FFmpeg, ImageMagick, Pillow |
-| Video Downloads | yt-dlp |
-| Database | SQLite (files.db, tasks.db) |
-| Server | IONOS/Plesk, AlmaLinux |
-
-## Project Structure
-
-```
-httpdocs/
-├── app.py                      # Main Flask application (routes, API)
-├── config/
-│   ├── config_loader.py        # YAML configuration loader
-│   └── default.yaml            # Default settings
-├── services/
-│   ├── database.py             # SQLite database operations
-│   ├── file_manager.py         # File upload/download management
-│   ├── media/
-│   │   ├── image_ops.py        # Image processing (Pillow/ImageMagick)
-│   │   ├── video_ops.py        # Video processing (FFmpeg)
-│   │   ├── doc_ops.py          # Document conversion
-│   │   └── media_info.py       # Media metadata extraction
-│   └── task_queue/
-│       └── threading_backend.py # Background task processing
-├── templates/
-│   ├── workflow.html           # Main workflow page
-│   ├── new/
-│   │   └── dashboard_interactive.html  # Interactive hub UI
-│   ├── convert.html            # Image conversion
-│   ├── resize.html             # Resize operations
-│   ├── crop.html               # Cropping interface
-│   ├── compress.html           # Video compression
-│   ├── download.html           # YouTube downloader
-│   ├── queue.html              # Task queue view
-│   └── base.html               # Base template
-├── static/
-│   ├── css/                    # Stylesheets
-│   ├── js/                     # JavaScript
-│   └── img/                    # Images and logo
-├── extension-ui/               # Chrome extension
-│   ├── manifest.json
-│   ├── background.js
-│   └── contentScript.js
-├── files/
-│   ├── staging/                # Uploaded files (temporary)
-│   └── output/                 # Processed output files
-├── data/                       # Application data
-├── logs/                       # Application logs
-└── media-output/               # Public output directory
-```
-
-## API Endpoints
-
-### Pages
-| Route | Description |
-|-------|-------------|
-| `GET /` | Main workflow page |
-| `GET /dashboard` | Interactive hub dashboard |
-| `GET /convert` | Image conversion page |
-| `GET /resize` | Resize operations page |
-| `GET /crop` | Cropping interface |
-| `GET /compress` | Video compression page |
-| `GET /download` | YouTube downloader |
-| `GET /files` | File browser |
-| `GET /queue` | Task queue view |
-
-### Operations API
-| Route | Method | Description |
-|-------|--------|-------------|
-| `/convert/image` | POST | Convert image format |
-| `/resize/image` | POST | Resize image by percent |
-| `/resize/video` | POST | Resize video resolution |
-| `/crop/image` | POST | Crop image |
-| `/crop/video` | POST | Crop video |
-| `/compress/video` | POST | Compress video |
-| `/download/video` | POST | Download YouTube video |
-| `/trim/video` | POST | Trim video segment |
-| `/join/videos` | POST | Join multiple videos |
-
-### Data API
-| Route | Method | Description |
-|-------|--------|-------------|
-| `/api/files` | GET | List all files |
-| `/api/files/<id>` | GET/DELETE | File operations |
-| `/api/tasks` | GET | List tasks |
-| `/api/dashboard/stats` | GET | Dashboard statistics |
-
-## Installation
-
-### Prerequisites
-- Python 3.12+
-- FFmpeg (with libx264, libvpx)
-- ImageMagick
-- yt-dlp
-
-### Setup
-
-```bash
-# Clone repository
-git clone https://github.com/yourusername/geniehelper-media-hub.git
-cd geniehelper-media-hub
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# or: venv\Scripts\activate  # Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Create directories
-mkdir -p files/staging files/output logs data
-
-# Run development server
-export FLASK_ENV=development
-python app.py
-```
-
-### Docker Deployment
-
-```bash
-docker-compose up -d
-```
-
-## Configuration
-
-Edit `config/default.yaml`:
-
-```yaml
-app:
-  secret_key: "your-secret-key"
-  debug: false
-
-storage:
-  max_upload_mb: 500
-  paths:
-    base: "."
-
-logging:
-  level: INFO
-  format: "%(asctime)s - %(levelname)s - %(message)s"
-```
-
-## Usage
-
-1. **Access the Dashboard** - Navigate to `/dashboard` for the interactive hub
-2. **Select Operation** - Click on Convert, Resize, Crop, Compress, or Download
-3. **Upload Media** - Drag and drop or click to select files
-4. **Configure Options** - Set format, quality, dimensions as needed
-5. **Process** - Click the action button to start processing
-6. **Download** - Retrieve processed files from the output
-
-## Browser Extension
-
-1. Open Chrome → Extensions → Developer Mode
-2. Click "Load unpacked"
-3. Select the `extension-ui/` directory
-4. Use the extension popup for quick access
-
-## Development
-
-### Adding New Operations
-
-1. Add processing function in `services/media/`
-2. Create route in `app.py`
-3. Add template in `templates/`
-4. Wire navigation in dashboard
-
-### Running Tests
-
-```bash
-pytest tests/
-```
-
-## License
-
-MIT License - See LICENSE file
-
-## Attribution
-
-Built by Anthropic & EthosX
+**Impact Genie** is an AI-powered content creation and automation platform for digital creators. It combines intelligent caption generation, media processing, and browser automation into a unified workflow accessible via browser extension or web interface.
 
 ---
 
-**Version:** 1.0.0
-**Last Updated:** January 25, 2026
+## Repository Structure
+
+This project spans two repositories:
+
+| Repository | Purpose | URL |
+|------------|---------|-----|
+| **impactgenie** | AI Agent Backend + Browser Extensions | `github.com/kismetkanceled/impactgenie` |
+| **mediatools** | Media Processing Hub + Web UI | `github.com/kismetkanceled/mediatools` |
+
+---
+
+## System Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT LAYER                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌─────────────────┐   ┌─────────────────┐   ┌─────────────────────────┐  │
+│   │ Chrome Extension│   │Firefox Extension│   │   Web UI (agent-chat)   │  │
+│   │   (extension/)  │   │(extension-firefox)│  │  impactgenie.me/        │  │
+│   └────────┬────────┘   └────────┬────────┘   └───────────┬─────────────┘  │
+│            │                     │                         │                │
+│            └─────────────────────┼─────────────────────────┘                │
+│                                  │                                          │
+│                                  ▼                                          │
+│                         HTTPS API Calls                                     │
+└──────────────────────────────────┼──────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         IONOS SERVER (Plesk)                                 │
+│                                                                              │
+│   ┌─────────────────────────────────────────────────────────────────────┐  │
+│   │                    FastAPI Backend (port 8000)                       │  │
+│   │                                                                       │  │
+│   │   /api/chat           - AI conversation with Genie                   │  │
+│   │   /api/generate-caption - Platform-specific caption generation       │  │
+│   │   /api/suggest-tags    - Smart tag recommendations                   │  │
+│   │   /api/feedback        - User feedback + learning                    │  │
+│   │   /api/media/*         - Download, process, convert media            │  │
+│   │   /api/stagehand/*     - Browser automation recipes                  │  │
+│   │                                                                       │  │
+│   └───────────────┬────────────────────────────┬────────────────────────┘  │
+│                   │                            │                            │
+│        ┌──────────▼──────────┐      ┌─────────▼─────────┐                  │
+│        │     Ollama LLM      │      │     Directus      │                  │
+│        │   (Mistral 7B)      │      │   (port 8055)     │                  │
+│        │   port 11434        │      │   Admin + CMS     │                  │
+│        └──────────┬──────────┘      └─────────┬─────────┘                  │
+│                   │                            │                            │
+│                   └────────────┬───────────────┘                            │
+│                                │                                            │
+│                     ┌──────────▼──────────┐                                 │
+│                     │     PostgreSQL      │                                 │
+│                     │   - users           │                                 │
+│                     │   - preferences     │                                 │
+│                     │   - interactions    │                                 │
+│                     │   - recipes         │                                 │
+│                     └─────────────────────┘                                 │
+│                                                                              │
+│   ┌─────────────────────────────────────────────────────────────────────┐  │
+│   │                 Stagehand (port 3000)                                │  │
+│   │                 Playwright Browser Automation                        │  │
+│   │   - Web scraping                                                     │  │
+│   │   - Automated posting workflows                                      │  │
+│   │   - Screenshot capture                                               │  │
+│   └─────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│                         │ Claude API Fallback                               │
+│                         ▼ (when user downvotes)                             │
+│              ┌─────────────────────────┐                                    │
+│              │   Anthropic Claude API  │                                    │
+│              │   Premium refinement    │                                    │
+│              └─────────────────────────┘                                    │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Repository Contents
+
+### 1. impactgenie (This Repository)
+
+**Location:** `/var/www/vhosts/impactgenie.me/agent-browser/`
+
+```
+impactgenie/
+├── backend/                    # FastAPI Backend
+│   ├── app/
+│   │   ├── api/routes/
+│   │   │   ├── captions.py     # Caption generation
+│   │   │   ├── tags.py         # Tag suggestions
+│   │   │   ├── chat.py         # AI chat with Genie
+│   │   │   ├── media.py        # Media download/process
+│   │   │   ├── stagehand.py    # Browser automation
+│   │   │   ├── feedback.py     # User feedback
+│   │   │   └── auth.py         # Authentication
+│   │   ├── services/
+│   │   │   ├── llm_service.py  # Ollama + Claude integration
+│   │   │   └── personalization_service.py
+│   │   └── main.py
+│   ├── Dockerfile
+│   └── requirements.txt
+│
+├── automation/stagehand/       # Browser Automation Service
+│   ├── server.js               # Express + Playwright
+│   ├── Dockerfile
+│   └── package.json
+│
+├── extension/                  # Chrome Extension
+│   ├── src/
+│   ├── dist/                   # Built extension
+│   └── manifest.json
+│
+├── extension-firefox/          # Firefox Extension
+│   ├── src/
+│   ├── dist/                   # Built extension
+│   └── manifest.json
+│
+├── directus/                   # CMS Configuration
+│   └── schema.json
+│
+├── schemas/                    # Database Schemas
+│   └── directus/
+│
+├── docker-compose.yml          # Service orchestration
+├── agent-chat.html             # Web UI (standalone)
+├── agent-test.html             # Testing interface
+└── .env                        # Environment config
+```
+
+**Key Features:**
+- AI-powered caption generation (platform-specific)
+- Smart tag suggestions based on user history
+- Browser automation for social media posting
+- Media download (YouTube, etc.) and processing
+- User preference learning and personalization
+- Claude API fallback for premium quality
+
+### 2. mediatools (Companion Repository)
+
+**Location:** `/var/www/vhosts/impactgenie.me/httpdocs/`
+**Repository:** `github.com/kismetkanceled/mediatools`
+
+```
+mediatools/
+├── app.py                      # Flask application
+├── services/
+│   ├── media/
+│   │   ├── image_ops.py        # Image processing (Pillow)
+│   │   ├── video_ops.py        # Video processing (FFmpeg)
+│   │   └── doc_ops.py          # Document conversion
+│   ├── file_manager.py
+│   └── database.py
+│
+├── templates/                  # Jinja2 templates
+│   ├── workflow.html
+│   ├── convert.html
+│   ├── resize.html
+│   ├── crop.html
+│   ├── compress.html
+│   └── download.html
+│
+├── static/                     # CSS/JS assets
+├── agent-chat.html             # Impact Genie Web UI
+├── extension-ui/               # Chrome extension scaffold
+└── config/default.yaml
+```
+
+**Key Features:**
+- Video compression, resize, crop, trim, join
+- Image conversion, resize, crop
+- YouTube/social media downloads (yt-dlp)
+- Document conversion (MD, DOCX to PDF)
+- Flask-based web interface with HTMX
+
+---
+
+## Functional Workflow
+
+### Caption Generation Flow
+
+```
+1. User uploads image/video or provides context
+   │
+   ▼
+2. POST /api/generate-caption
+   ├── Platform: Instagram, TikTok, OnlyFans, etc.
+   ├── Tone: casual, professional, flirty, etc.
+   └── Context: previous content, user preferences
+   │
+   ▼
+3. Backend processes request
+   ├── Load user preferences from Directus
+   ├── Build prompt with platform-specific rules
+   └── Call Ollama (Mistral 7B)
+   │
+   ▼
+4. Return caption + suggestions
+   │
+   ▼
+5. User feedback loop
+   ├── 👍 Accept → Log success, update preferences
+   ├── 🔄 Regenerate → Try with different parameters
+   └── 👎 Downvote → Trigger Claude API fallback
+```
+
+### Media Processing Flow
+
+```
+1. User selects operation (trim, compress, convert, etc.)
+   │
+   ▼
+2. POST /api/media/process
+   ├── Upload file
+   ├── Specify operation + parameters
+   └── user_id for tracking
+   │
+   ▼
+3. Backend executes
+   ├── FFmpeg for video operations
+   ├── ImageMagick for image operations
+   └── yt-dlp for downloads
+   │
+   ▼
+4. Return download link
+   └── /media-output/{filename}
+```
+
+### Browser Automation Flow
+
+```
+1. User selects automation recipe
+   │
+   ▼
+2. POST /api/stagehand/execute
+   ├── Recipe: "onlyfans_image_post"
+   ├── Variables: caption, tags, media
+   └── Credentials (if required)
+   │
+   ▼
+3. Stagehand executes Playwright workflow
+   ├── Navigate to site
+   ├── Upload media
+   ├── Fill caption/tags
+   ├── Submit post
+   └── Screenshot each step
+   │
+   ▼
+4. Return results
+   ├── Success/failure status
+   ├── Screenshots
+   └── Update recipe success_rate
+```
+
+---
+
+## API Reference
+
+### Chat & Content
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/chat` | POST | Conversational AI with Genie |
+| `/api/generate-caption` | POST | Generate platform-specific caption |
+| `/api/suggest-tags` | POST | Get smart tag recommendations |
+| `/api/feedback` | POST | Submit user feedback |
+
+### Media Operations
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/media/download` | POST | Download from YouTube/social |
+| `/api/media/process` | POST | Process media (trim, crop, etc.) |
+| `/api/media/info/{filename}` | GET | Get media metadata |
+| `/api/media/download-file/{filename}` | GET | Download processed file |
+
+### Browser Automation
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/stagehand/execute` | POST | Run automation recipe |
+| `/api/stagehand/recipes` | GET | List available recipes |
+| `/api/stagehand/screenshot` | POST | Capture page screenshot |
+
+---
+
+## Deployment
+
+### Services (Docker Compose)
+
+```bash
+cd /var/www/vhosts/impactgenie.me/agent-browser
+docker compose up -d
+```
+
+| Service | Port | Description |
+|---------|------|-------------|
+| backend | 8000 | FastAPI application |
+| directus | 8055 | Admin CMS |
+| postgres | 5432 | Database |
+| stagehand | 3000 | Browser automation |
+| ollama | 11434 | LLM (host service) |
+
+### URLs
+
+| URL | Purpose |
+|-----|---------|
+| https://impactgenie.me | Main site (proxied to backend) |
+| https://impactgenie.me/agent-chat.html | Web UI |
+| https://impactgenie.me/docs | API Documentation |
+| https://impactgenie.me/admin | Directus Admin |
+
+### Nginx Configuration (Plesk)
+
+```nginx
+location /admin {
+    proxy_pass http://127.0.0.1:8055;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+
+location /api/ {
+    proxy_pass http://127.0.0.1:8000/api/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_connect_timeout 120s;
+    proxy_read_timeout 120s;
+}
+
+location / {
+    root /var/www/vhosts/impactgenie.me/httpdocs;
+    try_files $uri $uri/ /agent-chat.html;
+}
+```
+
+---
+
+## Data Model (Directus Collections)
+
+### users
+```json
+{
+  "id": "uuid",
+  "email": "string",
+  "subscription_tier": "free|pro",
+  "total_posts": "integer",
+  "last_active": "timestamp"
+}
+```
+
+### user_preferences
+```json
+{
+  "user_id": "uuid (FK)",
+  "favorite_tags": ["array"],
+  "preferred_caption_style": "flirty|direct|mysterious",
+  "preferred_posting_times": [{"site": "onlyfans", "hour": 20}],
+  "automation_speed": "fast|careful"
+}
+```
+
+### interaction_logs
+```json
+{
+  "user_id": "uuid (FK)",
+  "interaction_type": "generate_caption|suggest_tags|automate_post",
+  "model_used": "mistral|claude",
+  "user_feedback": "upvote|downvote|regenerate",
+  "response_time_ms": "integer"
+}
+```
+
+### automation_recipes
+```json
+{
+  "site_name": "onlyfans|pornhub|fansly",
+  "workflow_type": "image_post|video_post",
+  "steps": [{"action": "click", "selector": "..."}],
+  "success_rate": "float"
+}
+```
+
+---
+
+## Development
+
+### Prerequisites
+
+- Docker & Docker Compose
+- Node.js 20+ (for extensions)
+- Python 3.11+ (for backend)
+- Ollama with Mistral 7B model
+
+### Local Setup
+
+```bash
+# Clone repository
+git clone git@github.com:kismetkanceled/impactgenie.git
+cd impactgenie
+
+# Copy environment file
+cp .env.example .env
+# Edit .env with your settings
+
+# Start services
+docker compose up -d
+
+# Build Chrome extension
+cd extension && npm install && npm run build
+
+# Build Firefox extension
+cd extension-firefox && npm install && npm run build
+```
+
+### Testing
+
+```bash
+# Health check
+curl http://127.0.0.1:8000/health
+
+# Test caption generation
+curl -X POST http://127.0.0.1:8000/api/generate-caption \
+  -H "Content-Type: application/json" \
+  -d '{"platform": "instagram", "description": "Beach sunset"}'
+
+# Test media download
+curl -X POST http://127.0.0.1:8000/api/media/download \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://youtube.com/watch?v=...", "user_id": "test"}'
+```
+
+---
+
+## Related Documentation
+
+| Document | Location | Description |
+|----------|----------|-------------|
+| ARCHITECTURE.md | mediatools | Flask app architecture |
+| NEXT_STEPS.md | Both repos | Deployment status |
+| DEPLOYMENT.md | impactgenie | Full deployment guide |
+
+---
+
+## License
+
+Proprietary - All rights reserved
+
+---
+
+## Contact
+
+- **Project:** Impact Genie
+- **Attribution:** Built by Anthropic & EthosX
+- **Version:** 2.0.0
+- **Last Updated:** January 2026
