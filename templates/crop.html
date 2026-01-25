@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+
+{% block title %}Crop - DroidMate Web{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-white">Crop</h1>
+        <p class="text-gray-400 mt-2">Crop videos and pictures with visual selection</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-700">
+        <nav class="flex space-x-8">
+            <button onclick="showTab('pictures')" id="tab-pictures" class="tab-btn py-4 px-1 border-b-2 border-primary text-primary font-medium">
+                Pictures
+            </button>
+            <button onclick="showTab('videos')" id="tab-videos" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                Videos
+            </button>
+        </nav>
+    </div>
+
+    <!-- Picture Crop -->
+    <div id="panel-pictures" class="tab-panel">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Crop Picture</h2>
+
+            <!-- File Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Select Image</label>
+                <div id="picture-files" hx-get="/files?type=image&selectable=true&single=true" hx-trigger="load" class="max-h-48 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                    <p class="text-gray-400">Loading...</p>
+                </div>
+            </div>
+
+            <!-- Load Preview Button -->
+            <div class="mb-6">
+                <button type="button" onclick="loadPicturePreview()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                    Load Preview
+                </button>
+            </div>
+
+            <!-- Crop Preview Area -->
+            <div id="picture-crop-container" class="mb-6 hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <label class="block text-sm font-medium text-gray-300">Crop Area</label>
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="picture-aspect-lock" class="w-4 h-4 text-primary bg-gray-900 border-gray-700 rounded focus:ring-primary">
+                            <span class="text-sm text-gray-400">Lock Aspect Ratio</span>
+                        </label>
+                        <select id="picture-aspect-ratio" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm text-white">
+                            <option value="free">Freeform</option>
+                            <option value="16:9">16:9</option>
+                            <option value="9:16">9:16</option>
+                            <option value="4:3">4:3</option>
+                            <option value="3:4">3:4</option>
+                            <option value="1:1">1:1</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="picture-preview-wrapper" class="relative inline-block bg-gray-900 rounded-lg overflow-hidden" style="max-width: 100%;">
+                    <img id="picture-preview" src="" alt="Preview" class="max-w-full h-auto" style="max-height: 60vh;">
+                    <div id="picture-crop-box" class="crop-box">
+                        <div class="crop-handle crop-handle-nw" data-handle="nw"></div>
+                        <div class="crop-handle crop-handle-ne" data-handle="ne"></div>
+                        <div class="crop-handle crop-handle-sw" data-handle="sw"></div>
+                        <div class="crop-handle crop-handle-se" data-handle="se"></div>
+                        <div class="crop-handle crop-handle-n" data-handle="n"></div>
+                        <div class="crop-handle crop-handle-s" data-handle="s"></div>
+                        <div class="crop-handle crop-handle-e" data-handle="e"></div>
+                        <div class="crop-handle crop-handle-w" data-handle="w"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex items-center space-x-4 text-sm text-gray-400">
+                    <span>Original: <span id="picture-orig-dims">-</span></span>
+                    <span>Crop: <span id="picture-crop-dims">-</span></span>
+                </div>
+            </div>
+
+            <!-- Crop Form -->
+            <form id="picture-crop-form" hx-post="/crop/picture" hx-target="#picture-result" hx-indicator="#picture-spinner" class="hidden">
+                <input type="hidden" name="file" id="picture-file-input">
+                <input type="hidden" name="x" id="picture-x">
+                <input type="hidden" name="y" id="picture-y">
+                <input type="hidden" name="width" id="picture-width">
+                <input type="hidden" name="height" id="picture-height">
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="picture-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Crop Picture
+                </button>
+            </form>
+            <div id="picture-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Video Crop -->
+    <div id="panel-videos" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Crop Video</h2>
+
+            <!-- File Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Select Video</label>
+                <div id="video-files" hx-get="/files?type=video&selectable=true&single=true" hx-trigger="revealed" class="max-h-48 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                    <p class="text-gray-400">Loading...</p>
+                </div>
+            </div>
+
+            <!-- Load Preview Button -->
+            <div class="mb-6">
+                <button type="button" onclick="loadVideoPreview()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors">
+                    <span id="video-thumb-spinner" class="hidden spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Load Preview (from middle of video)
+                </button>
+            </div>
+
+            <!-- Crop Preview Area -->
+            <div id="video-crop-container" class="mb-6 hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <label class="block text-sm font-medium text-gray-300">Crop Area</label>
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="video-aspect-lock" class="w-4 h-4 text-primary bg-gray-900 border-gray-700 rounded focus:ring-primary">
+                            <span class="text-sm text-gray-400">Lock Aspect Ratio</span>
+                        </label>
+                        <select id="video-aspect-ratio" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm text-white">
+                            <option value="free">Freeform</option>
+                            <option value="16:9">16:9</option>
+                            <option value="9:16">9:16</option>
+                            <option value="4:3">4:3</option>
+                            <option value="3:4">3:4</option>
+                            <option value="1:1">1:1</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="video-preview-wrapper" class="relative inline-block bg-gray-900 rounded-lg overflow-hidden" style="max-width: 100%;">
+                    <img id="video-preview" src="" alt="Video Preview" class="max-w-full h-auto" style="max-height: 60vh;">
+                    <div id="video-crop-box" class="crop-box">
+                        <div class="crop-handle crop-handle-nw" data-handle="nw"></div>
+                        <div class="crop-handle crop-handle-ne" data-handle="ne"></div>
+                        <div class="crop-handle crop-handle-sw" data-handle="sw"></div>
+                        <div class="crop-handle crop-handle-se" data-handle="se"></div>
+                        <div class="crop-handle crop-handle-n" data-handle="n"></div>
+                        <div class="crop-handle crop-handle-s" data-handle="s"></div>
+                        <div class="crop-handle crop-handle-e" data-handle="e"></div>
+                        <div class="crop-handle crop-handle-w" data-handle="w"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex items-center space-x-4 text-sm text-gray-400">
+                    <span>Original: <span id="video-orig-dims">-</span></span>
+                    <span>Crop: <span id="video-crop-dims">-</span></span>
+                </div>
+            </div>
+
+            <!-- Codec Selection -->
+            <div id="video-codec-section" class="mb-6 hidden">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Video Codec</label>
+                <div class="grid grid-cols-2 gap-3 max-w-md">
+                    <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                        <input type="radio" name="video-codec" value="h264" class="sr-only peer" checked>
+                        <div class="text-center">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">H.264</span>
+                            <p class="text-xs text-gray-500">Compatible</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                        <input type="radio" name="video-codec" value="h265" class="sr-only peer">
+                        <div class="text-center">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">H.265/HEVC</span>
+                            <p class="text-xs text-gray-500">Smaller file</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Crop Form -->
+            <form id="video-crop-form" hx-post="/crop/video" hx-target="#video-result" hx-indicator="#video-spinner" class="hidden">
+                <input type="hidden" name="file" id="video-file-input">
+                <input type="hidden" name="x" id="video-x">
+                <input type="hidden" name="y" id="video-y">
+                <input type="hidden" name="width" id="video-width">
+                <input type="hidden" name="height" id="video-height">
+                <input type="hidden" name="codec" id="video-codec-input" value="h264">
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="video-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Crop Video
+                </button>
+            </form>
+            <div id="video-result" class="mt-6"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .crop-box {
+        position: absolute;
+        border: 2px solid #6366f1;
+        background: rgba(99, 102, 241, 0.1);
+        cursor: move;
+        touch-action: none;
+    }
+
+    .crop-handle {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background: #6366f1;
+        border: 2px solid white;
+        border-radius: 50%;
+        touch-action: none;
+    }
+
+    .crop-handle-nw { top: -10px; left: -10px; cursor: nw-resize; }
+    .crop-handle-ne { top: -10px; right: -10px; cursor: ne-resize; }
+    .crop-handle-sw { bottom: -10px; left: -10px; cursor: sw-resize; }
+    .crop-handle-se { bottom: -10px; right: -10px; cursor: se-resize; }
+    .crop-handle-n { top: -10px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+    .crop-handle-s { bottom: -10px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+    .crop-handle-e { right: -10px; top: 50%; transform: translateY(-50%); cursor: e-resize; }
+    .crop-handle-w { left: -10px; top: 50%; transform: translateY(-50%); cursor: w-resize; }
+
+    /* Dimmed overlay outside crop area */
+    .crop-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+    }
+</style>
+
+<script>
+    // Crop state
+    const cropState = {
+        picture: { file: null, origWidth: 0, origHeight: 0, scale: 1 },
+        video: { file: null, origWidth: 0, origHeight: 0, scale: 1 }
+    };
+
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('border-primary', 'text-primary');
+            b.classList.add('border-transparent', 'text-gray-400');
+        });
+
+        document.getElementById('panel-' + tabName).classList.remove('hidden');
+        const tab = document.getElementById('tab-' + tabName);
+        tab.classList.add('border-primary', 'text-primary');
+        tab.classList.remove('border-transparent', 'text-gray-400');
+    }
+
+    function getSelectedFile(containerId) {
+        const container = document.getElementById(containerId);
+        const checked = container.querySelector('input[name="files"]:checked');
+        return checked ? checked.value : null;
+    }
+
+    async function loadPicturePreview() {
+        const file = getSelectedFile('picture-files');
+        if (!file) {
+            showToast('Please select an image first', 'warning');
+            return;
+        }
+
+        cropState.picture.file = file;
+
+        // Get image dimensions
+        const infoRes = await fetch(`/crop/info?file=${encodeURIComponent(file)}`);
+        const info = await infoRes.json();
+
+        if (!info.width || !info.height) {
+            showToast('Could not get image dimensions', 'error');
+            return;
+        }
+
+        cropState.picture.origWidth = info.width;
+        cropState.picture.origHeight = info.height;
+
+        // Load image
+        const preview = document.getElementById('picture-preview');
+        preview.src = `/crop/image?file=${encodeURIComponent(file)}`;
+
+        preview.onload = function() {
+            cropState.picture.scale = this.naturalWidth / info.width;
+            initCropBox('picture', this.offsetWidth, this.offsetHeight);
+            document.getElementById('picture-crop-container').classList.remove('hidden');
+            document.getElementById('picture-crop-form').classList.remove('hidden');
+            document.getElementById('picture-file-input').value = file;
+            document.getElementById('picture-orig-dims').textContent = `${info.width}x${info.height}`;
+        };
+    }
+
+    async function loadVideoPreview() {
+        const file = getSelectedFile('video-files');
+        if (!file) {
+            showToast('Please select a video first', 'warning');
+            return;
+        }
+
+        cropState.video.file = file;
+
+        // Show spinner
+        document.getElementById('video-thumb-spinner').classList.remove('hidden');
+
+        try {
+            // Get video dimensions
+            const infoRes = await fetch(`/crop/info?file=${encodeURIComponent(file)}`);
+            const info = await infoRes.json();
+
+            if (!info.width || !info.height) {
+                showToast('Could not get video dimensions', 'error');
+                return;
+            }
+
+            cropState.video.origWidth = info.width;
+            cropState.video.origHeight = info.height;
+
+            // Load thumbnail
+            const preview = document.getElementById('video-preview');
+            preview.src = `/crop/thumbnail?file=${encodeURIComponent(file)}&t=${Date.now()}`;
+
+            preview.onload = function() {
+                cropState.video.scale = info.width / this.offsetWidth;
+                initCropBox('video', this.offsetWidth, this.offsetHeight);
+                document.getElementById('video-crop-container').classList.remove('hidden');
+                document.getElementById('video-crop-form').classList.remove('hidden');
+                document.getElementById('video-codec-section').classList.remove('hidden');
+                document.getElementById('video-file-input').value = file;
+                document.getElementById('video-orig-dims').textContent = `${info.width}x${info.height}`;
+                document.getElementById('video-thumb-spinner').classList.add('hidden');
+            };
+
+            preview.onerror = function() {
+                showToast('Failed to load video thumbnail', 'error');
+                document.getElementById('video-thumb-spinner').classList.add('hidden');
+            };
+        } catch (e) {
+            showToast('Error loading preview: ' + e.message, 'error');
+            document.getElementById('video-thumb-spinner').classList.add('hidden');
+        }
+    }
+
+    function initCropBox(type, containerWidth, containerHeight) {
+        const cropBox = document.getElementById(`${type}-crop-box`);
+        const margin = 20;
+
+        // Initial crop box at 80% of image
+        const boxWidth = containerWidth - margin * 2;
+        const boxHeight = containerHeight - margin * 2;
+
+        cropBox.style.left = margin + 'px';
+        cropBox.style.top = margin + 'px';
+        cropBox.style.width = boxWidth + 'px';
+        cropBox.style.height = boxHeight + 'px';
+
+        updateCropDimensions(type);
+        setupCropInteraction(type);
+    }
+
+    function updateCropDimensions(type) {
+        const cropBox = document.getElementById(`${type}-crop-box`);
+        const preview = document.getElementById(`${type}-preview`);
+        const state = cropState[type];
+
+        const boxRect = cropBox.getBoundingClientRect();
+        const previewRect = preview.getBoundingClientRect();
+
+        // Calculate actual crop coordinates based on scale
+        const scale = state.origWidth / preview.offsetWidth;
+
+        const x = Math.round((boxRect.left - previewRect.left) * scale);
+        const y = Math.round((boxRect.top - previewRect.top) * scale);
+        const width = Math.round(boxRect.width * scale);
+        const height = Math.round(boxRect.height * scale);
+
+        // Update display
+        document.getElementById(`${type}-crop-dims`).textContent = `${width}x${height}`;
+
+        // Update hidden form fields
+        document.getElementById(`${type}-x`).value = Math.max(0, x);
+        document.getElementById(`${type}-y`).value = Math.max(0, y);
+        document.getElementById(`${type}-width`).value = Math.min(width, state.origWidth - x);
+        document.getElementById(`${type}-height`).value = Math.min(height, state.origHeight - y);
+    }
+
+    function setupCropInteraction(type) {
+        const cropBox = document.getElementById(`${type}-crop-box`);
+        const preview = document.getElementById(`${type}-preview`);
+        const wrapper = document.getElementById(`${type}-preview-wrapper`);
+
+        let isDragging = false;
+        let isResizing = false;
+        let currentHandle = null;
+        let startX, startY, startLeft, startTop, startWidth, startHeight;
+
+        function getEventCoords(e) {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        }
+
+        function onStart(e) {
+            const coords = getEventCoords(e);
+            startX = coords.x;
+            startY = coords.y;
+            startLeft = cropBox.offsetLeft;
+            startTop = cropBox.offsetTop;
+            startWidth = cropBox.offsetWidth;
+            startHeight = cropBox.offsetHeight;
+
+            if (e.target.classList.contains('crop-handle')) {
+                isResizing = true;
+                currentHandle = e.target.dataset.handle;
+            } else if (e.target === cropBox) {
+                isDragging = true;
+            }
+
+            if (isDragging || isResizing) {
+                e.preventDefault();
+            }
+        }
+
+        function onMove(e) {
+            if (!isDragging && !isResizing) return;
+
+            const coords = getEventCoords(e);
+            const dx = coords.x - startX;
+            const dy = coords.y - startY;
+            const maxWidth = preview.offsetWidth;
+            const maxHeight = preview.offsetHeight;
+
+            const aspectLock = document.getElementById(`${type}-aspect-lock`).checked;
+            const aspectSelect = document.getElementById(`${type}-aspect-ratio`).value;
+            let aspectRatio = null;
+
+            if (aspectLock && aspectSelect !== 'free') {
+                const parts = aspectSelect.split(':');
+                aspectRatio = parseInt(parts[0]) / parseInt(parts[1]);
+            }
+
+            if (isDragging) {
+                let newLeft = Math.max(0, Math.min(startLeft + dx, maxWidth - startWidth));
+                let newTop = Math.max(0, Math.min(startTop + dy, maxHeight - startHeight));
+                cropBox.style.left = newLeft + 'px';
+                cropBox.style.top = newTop + 'px';
+            } else if (isResizing) {
+                let newLeft = startLeft;
+                let newTop = startTop;
+                let newWidth = startWidth;
+                let newHeight = startHeight;
+
+                // Handle resize based on which handle is being dragged
+                if (currentHandle.includes('e')) {
+                    newWidth = Math.max(50, Math.min(startWidth + dx, maxWidth - startLeft));
+                }
+                if (currentHandle.includes('w')) {
+                    const maxDx = startWidth - 50;
+                    const actualDx = Math.max(-startLeft, Math.min(dx, maxDx));
+                    newLeft = startLeft + actualDx;
+                    newWidth = startWidth - actualDx;
+                }
+                if (currentHandle.includes('s')) {
+                    newHeight = Math.max(50, Math.min(startHeight + dy, maxHeight - startTop));
+                }
+                if (currentHandle.includes('n')) {
+                    const maxDy = startHeight - 50;
+                    const actualDy = Math.max(-startTop, Math.min(dy, maxDy));
+                    newTop = startTop + actualDy;
+                    newHeight = startHeight - actualDy;
+                }
+
+                // Apply aspect ratio constraint
+                if (aspectRatio) {
+                    if (currentHandle.includes('e') || currentHandle.includes('w')) {
+                        newHeight = newWidth / aspectRatio;
+                        if (newTop + newHeight > maxHeight) {
+                            newHeight = maxHeight - newTop;
+                            newWidth = newHeight * aspectRatio;
+                        }
+                    } else {
+                        newWidth = newHeight * aspectRatio;
+                        if (newLeft + newWidth > maxWidth) {
+                            newWidth = maxWidth - newLeft;
+                            newHeight = newWidth / aspectRatio;
+                        }
+                    }
+                }
+
+                cropBox.style.left = newLeft + 'px';
+                cropBox.style.top = newTop + 'px';
+                cropBox.style.width = newWidth + 'px';
+                cropBox.style.height = newHeight + 'px';
+            }
+
+            updateCropDimensions(type);
+            e.preventDefault();
+        }
+
+        function onEnd() {
+            isDragging = false;
+            isResizing = false;
+            currentHandle = null;
+        }
+
+        // Mouse events
+        cropBox.addEventListener('mousedown', onStart);
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onEnd);
+
+        // Touch events
+        cropBox.addEventListener('touchstart', onStart, { passive: false });
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('touchend', onEnd);
+
+        // Handle aspect ratio changes
+        document.getElementById(`${type}-aspect-ratio`).addEventListener('change', function() {
+            if (this.value !== 'free') {
+                document.getElementById(`${type}-aspect-lock`).checked = true;
+            }
+        });
+    }
+
+    // Update codec hidden input when radio changes
+    document.querySelectorAll('input[name="video-codec"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            document.getElementById('video-codec-input').value = this.value;
+        });
+    });
+</script>
+{% endblock %}

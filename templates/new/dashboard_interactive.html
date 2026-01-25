@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}DroidMate - Media Processing Hub{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
+  <!-- Animated Background Grid -->
+  <div class="absolute inset-0 opacity-5">
+    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-width="0.5"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#grid)" />
+    </svg>
+  </div>
+
+  <!-- Main Container -->
+  <div class="relative z-10 w-full h-screen flex flex-col">
+    <!-- Header with Branding -->
+    <header class="border-b border-gray-700/50 backdrop-blur-sm bg-gray-900/50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <img src="/static/img/droidmate-logo.svg" alt="DroidMate" class="w-8 h-8 logo-pulse">
+          <h1 class="text-2xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+            DroidMate
+          </h1>
+        </div>
+        <nav class="hidden md:flex items-center space-x-6 text-sm">
+          <a href="#files" class="text-gray-400 hover:text-white transition-colors">Files</a>
+          <a href="#tasks" class="text-gray-400 hover:text-white transition-colors">Tasks</a>
+          <a href="#cleanup" class="text-gray-400 hover:text-white transition-colors">Cleanup</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Logo-Driven Navigation Hub -->
+        <div id="hub-view" class="hub-view active">
+          <div class="flex flex-col items-center justify-center min-h-[500px] space-y-12">
+            
+            <!-- Central Logo with Interactive Ring -->
+            <div class="relative w-48 h-48 cursor-pointer group" id="logo-hub">
+              <!-- Outer rotating ring -->
+              <div class="absolute inset-0 rounded-full border border-indigo-500/30 group-hover:border-indigo-500/60 transition-all duration-300 animate-spin-slow"></div>
+              
+              <!-- Middle pulsing ring -->
+              <div class="absolute inset-2 rounded-full border border-purple-500/20 group-hover:border-purple-500/40 transition-all duration-300 animate-pulse"></div>
+              
+              <!-- Logo -->
+              <div class="absolute inset-0 flex items-center justify-center">
+                <img 
+                  src="/static/img/droidmate-logo.svg" 
+                  alt="DroidMate" 
+                  class="w-32 h-32 filter drop-shadow-lg group-hover:drop-shadow-2xl transition-all duration-300 group-hover:scale-110"
+                >
+              </div>
+              
+              <!-- Hover text -->
+              <div class="absolute -bottom-16 left-1/2 transform -translate-x-1/2 whitespace-nowrap text-sm text-gray-400 group-hover:text-gray-300 transition-colors opacity-0 group-hover:opacity-100">
+                Click to explore
+              </div>
+            </div>
+
+            <!-- Operation Categories Grid (Radiating from center) -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mt-20">
+              
+              <!-- Convert -->
+              <div class="operation-card group" data-operation="convert">
+                <div class="operation-icon bg-indigo-500/20 group-hover:bg-indigo-500/40">
+                  <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <h3 class="operation-title">Convert</h3>
+                <p class="operation-desc">Format conversion</p>
+              </div>
+
+              <!-- Resize -->
+              <div class="operation-card group" data-operation="resize">
+                <div class="operation-icon bg-purple-500/20 group-hover:bg-purple-500/40">
+                  <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                  </svg>
+                </div>
+                <h3 class="operation-title">Resize</h3>
+                <p class="operation-desc">Scale media</p>
+              </div>
+
+              <!-- Crop -->
+              <div class="operation-card group" data-operation="crop">
+                <div class="operation-icon bg-pink-500/20 group-hover:bg-pink-500/40">
+                  <svg class="w-6 h-6 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                  </svg>
+                </div>
+                <h3 class="operation-title">Crop</h3>
+                <p class="operation-desc">Extract area</p>
+              </div>
+
+              <!-- Compress -->
+              <div class="operation-card group" data-operation="compress">
+                <div class="operation-icon bg-orange-500/20 group-hover:bg-orange-500/40">
+                  <svg class="w-6 h-6 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 8l-1.414 1.414M9 8l1.414 1.414M9 8H7m2 0h2m-6 0l1.414-1.414M3 8l-1.414 1.414m0 0l1.414 1.414M3 8h2m0 0H1m2 0h2m10 8l-1.414-1.414m0 0l1.414-1.414m0 0h-2m2 0h2m-6 0l1.414 1.414m0 0l-1.414 1.414m0 0l1.414 1.414M15 16l-1.414-1.414m0 0l1.414-1.414"/>
+                  </svg>
+                </div>
+                <h3 class="operation-title">Compress</h3>
+                <p class="operation-desc">Reduce size</p>
+              </div>
+
+              <!-- Download -->
+              <div class="operation-card group" data-operation="download">
+                <div class="operation-icon bg-green-500/20 group-hover:bg-green-500/40">
+                  <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                </div>
+                <h3 class="operation-title">Download</h3>
+                <p class="operation-desc">Video downloader</p>
+              </div>
+
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-3 gap-4 w-full max-w-2xl mt-12">
+              <div class="bg-gray-800/50 rounded-lg p-4 text-center border border-gray-700/50 hover:border-indigo-500/50 transition-colors">
+                <div id="file-count" class="text-2xl font-bold text-indigo-400">0</div>
+                <div class="text-xs text-gray-400">Uploaded Files</div>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-4 text-center border border-gray-700/50 hover:border-purple-500/50 transition-colors">
+                <div id="task-count" class="text-2xl font-bold text-purple-400">0</div>
+                <div class="text-xs text-gray-400">Active Tasks</div>
+              </div>
+              <div class="bg-gray-800/50 rounded-lg p-4 text-center border border-gray-700/50 hover:border-pink-500/50 transition-colors">
+                <div id="output-count" class="text-2xl font-bold text-pink-400">0</div>
+                <div class="text-xs text-gray-400">Ready Files</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operation Detail Views (Hidden by default) -->
+        <div id="detail-views" class="hidden">
+          
+          <!-- Convert Detail -->
+          <div id="convert-view" class="detail-view">
+            <div class="breadcrumb mb-6">
+              <button class="back-btn text-indigo-400 hover:text-indigo-300">← Back to Hub</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="option-card group cursor-pointer" data-action="convert-image">
+                <div class="option-icon bg-indigo-500/20 group-hover:bg-indigo-500/40">
+                  <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-indigo-300">Convert Images</h4>
+                <p class="text-sm text-gray-400">JPG, PNG, WebP, etc.</p>
+              </div>
+
+              <div class="option-card group cursor-pointer" data-action="convert-document">
+                <div class="option-icon bg-purple-500/20 group-hover:bg-purple-500/40">
+                  <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-purple-300">Convert Docs</h4>
+                <p class="text-sm text-gray-400">PDF, DOCX, MD, etc.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resize Detail -->
+          <div id="resize-view" class="detail-view">
+            <div class="breadcrumb mb-6">
+              <button class="back-btn text-purple-400 hover:text-purple-300">← Back to Hub</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="option-card group cursor-pointer" data-action="resize-image">
+                <div class="option-icon bg-purple-500/20 group-hover:bg-purple-500/40">
+                  <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-purple-300">Resize Images</h4>
+                <p class="text-sm text-gray-400">Scale by % or dimensions</p>
+              </div>
+
+              <div class="option-card group cursor-pointer" data-action="resize-video">
+                <div class="option-icon bg-pink-500/20 group-hover:bg-pink-500/40">
+                  <svg class="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-pink-300">Resize Videos</h4>
+                <p class="text-sm text-gray-400">Change resolution</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crop Detail -->
+          <div id="crop-view" class="detail-view">
+            <div class="breadcrumb mb-6">
+              <button class="back-btn text-pink-400 hover:text-pink-300">← Back to Hub</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="option-card group cursor-pointer" data-action="crop-image">
+                <div class="option-icon bg-pink-500/20 group-hover:bg-pink-500/40">
+                  <svg class="w-8 h-8 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-pink-300">Crop Images</h4>
+                <p class="text-sm text-gray-400">Visual crop tool</p>
+              </div>
+
+              <div class="option-card group cursor-pointer" data-action="crop-video">
+                <div class="option-icon bg-orange-500/20 group-hover:bg-orange-500/40">
+                  <svg class="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-white group-hover:text-orange-300">Crop Videos</h4>
+                <p class="text-sm text-gray-400">Trim frame area</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compress Detail -->
+          <div id="compress-view" class="detail-view">
+            <div class="breadcrumb mb-6">
+              <button class="back-btn text-orange-400 hover:text-orange-300">← Back to Hub</button>
+            </div>
+            <div class="option-card group cursor-pointer w-full" data-action="compress-video">
+              <div class="option-icon bg-orange-500/20 group-hover:bg-orange-500/40">
+                <svg class="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-white group-hover:text-orange-300">Compress Videos</h4>
+              <p class="text-sm text-gray-400">Reduce file size with presets</p>
+            </div>
+          </div>
+
+          <!-- Download Detail -->
+          <div id="download-view" class="detail-view">
+            <div class="breadcrumb mb-6">
+              <button class="back-btn text-green-400 hover:text-green-300">← Back to Hub</button>
+            </div>
+            <div class="option-card group cursor-pointer w-full" data-action="download-video">
+              <div class="option-icon bg-green-500/20 group-hover:bg-green-500/40">
+                <svg class="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-white group-hover:text-green-300">Download Videos</h4>
+              <p class="text-sm text-gray-400">From YouTube, TikTok, etc.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<style>
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+.logo-pulse {
+  animation: pulse-ring 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.operation-card {
+  @apply bg-gray-800/50 rounded-lg p-6 border border-gray-700/50 hover:border-gray-600/80 hover:bg-gray-800/80 transition-all duration-300 cursor-pointer;
+}
+
+.operation-card:hover {
+  @apply shadow-lg shadow-indigo-500/10;
+}
+
+.operation-icon {
+  @apply w-12 h-12 rounded-lg flex items-center justify-center mb-4 transition-all duration-300;
+}
+
+.operation-title {
+  @apply font-semibold text-white mb-2 group-hover:text-indigo-300 transition-colors;
+}
+
+.operation-desc {
+  @apply text-sm text-gray-500 group-hover:text-gray-400 transition-colors;
+}
+
+.option-card {
+  @apply bg-gray-800/50 rounded-lg p-8 border border-gray-700/50 hover:border-gray-600/80 hover:bg-gray-800/80 transition-all duration-300 flex flex-col items-center text-center;
+}
+
+.option-card:hover {
+  @apply shadow-lg shadow-indigo-500/10;
+}
+
+.option-icon {
+  @apply w-16 h-16 rounded-lg flex items-center justify-center mb-4 transition-all duration-300;
+}
+
+.back-btn {
+  @apply text-sm font-medium transition-colors duration-200;
+}
+
+.hub-view.active,
+.detail-view.active {
+  @apply block;
+}
+
+.hub-view:not(.active),
+.detail-view:not(.active) {
+  @apply hidden;
+}
+
+.breadcrumb {
+  @apply mb-8 pb-4 border-b border-gray-700/30;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const hubView = document.getElementById('hub-view');
+  const detailViews = document.getElementById('detail-views');
+  const operationCards = document.querySelectorAll('.operation-card');
+  const backBtns = document.querySelectorAll('.back-btn');
+  const optionCards = document.querySelectorAll('.option-card');
+
+  // Hub to Detail Navigation
+  operationCards.forEach(card => {
+    card.addEventListener('click', function() {
+      const operation = this.dataset.operation;
+      navigateToDetail(operation);
+    });
+  });
+
+  // Back Button
+  backBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      navigateToHub();
+    });
+  });
+
+  // Option Selection
+  optionCards.forEach(card => {
+    card.addEventListener('click', function() {
+      const action = this.dataset.action;
+      window.location.href = `/` + action.split('-')[0];
+    });
+  });
+
+  function navigateToDetail(operation) {
+    hubView.classList.remove('active');
+    detailViews.classList.remove('hidden');
+    
+    document.querySelectorAll('.detail-view').forEach(view => {
+      view.classList.remove('active');
+    });
+    
+    const viewId = operation + '-view';
+    const detailView = document.getElementById(viewId);
+    if (detailView) {
+      detailView.classList.add('active');
+    }
+  }
+
+  function navigateToHub() {
+    detailViews.classList.add('hidden');
+    hubView.classList.add('active');
+  }
+
+  // Update stats (can be replaced with real API calls)
+  updateStats();
+});
+
+function updateStats() {
+  // Placeholder - replace with real data from API
+  document.getElementById('file-count').textContent = '12';
+  document.getElementById('task-count').textContent = '3';
+  document.getElementById('output-count').textContent = '8';
+}
+</script>
+
+{% endblock %}

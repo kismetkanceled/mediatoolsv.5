@@ -1,0 +1,139 @@
+{% extends "base_modern.html" %}
+{% block title %}Queue - GenieHelper{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="queueApp()">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Processing Queue</h1>
+        <p class="text-slate-400 text-lg">Monitor your active and completed tasks</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-3 gap-4 mb-8">
+        <div class="glass rounded-xl p-4 text-center">
+            <div class="text-3xl font-bold text-primary-400" x-text="stats.active">0</div>
+            <div class="text-sm text-slate-400 mt-1">Active</div>
+        </div>
+        <div class="glass rounded-xl p-4 text-center">
+            <div class="text-3xl font-bold text-green-400" x-text="stats.completed">0</div>
+            <div class="text-sm text-slate-400 mt-1">Completed</div>
+        </div>
+        <div class="glass rounded-xl p-4 text-center">
+            <div class="text-3xl font-bold text-red-400" x-text="stats.failed">0</div>
+            <div class="text-sm text-slate-400 mt-1">Failed</div>
+        </div>
+    </div>
+
+    <!-- Active Tasks -->
+    <div class="space-y-4">
+        <h2 class="text-lg font-semibold text-white">Recent Tasks</h2>
+
+        <template x-if="tasks.length === 0">
+            <div class="glass rounded-xl p-8 text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                </div>
+                <p class="text-slate-400">No tasks in queue</p>
+                <a href="/" class="inline-block mt-4 px-4 py-2 bg-primary-600 hover:bg-primary-500 rounded-lg font-medium transition-colors">
+                    Start a Workflow
+                </a>
+            </div>
+        </template>
+
+        <template x-for="task in tasks" :key="task.id">
+            <div class="glass rounded-xl p-4">
+                <div class="flex items-center gap-4">
+                    <!-- Status Icon -->
+                    <div :class="{
+                        'bg-primary-500/20 text-primary-400': task.status === 'processing',
+                        'bg-green-500/20 text-green-400': task.status === 'complete',
+                        'bg-red-500/20 text-red-400': task.status === 'error',
+                        'bg-slate-700 text-slate-400': task.status === 'pending'
+                    }" class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg x-show="task.status === 'processing'" class="w-5 h-5 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <svg x-show="task.status === 'complete'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <svg x-show="task.status === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        <svg x-show="task.status === 'pending'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+
+                    <!-- Task Info -->
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-white truncate" x-text="task.message || 'Processing...'"></p>
+                        <p class="text-sm text-slate-400" x-text="'Step ' + (task.current_step + 1) + ' of ' + task.total_steps"></p>
+                    </div>
+
+                    <!-- Progress -->
+                    <div class="w-24 hidden sm:block">
+                        <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full progress-bar transition-all" :style="'width: ' + task.progress + '%'"></div>
+                        </div>
+                        <p class="text-xs text-slate-500 text-center mt-1" x-text="task.progress + '%'"></p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div x-show="task.status === 'complete' && task.result_file">
+                        <a :href="'/files/download/' + task.result_file" class="px-3 py-1.5 bg-primary-600 hover:bg-primary-500 rounded-lg text-sm font-medium transition-colors">
+                            Download
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+
+<script>
+function queueApp() {
+    return {
+        tasks: [],
+        stats: { active: 0, completed: 0, failed: 0 },
+
+        init() {
+            this.refresh();
+            setInterval(() => this.refresh(), 2000);
+        },
+
+        async refresh() {
+            try {
+                // In a real implementation, we'd fetch from an API
+                // For now, this is a placeholder
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                if (data.tasks) {
+                    this.tasks = data.tasks.map(t => ({
+                        id: t.id,
+                        status: t.status || 'pending',
+                        message: t.type || 'Task',
+                        current_step: 0,
+                        total_steps: 1,
+                        progress: t.status === 'completed' ? 100 : 0,
+                        result_file: t.output_file
+                    }));
+                }
+            } catch (e) {
+                console.error('Failed to fetch tasks:', e);
+            }
+
+            // Update stats
+            try {
+                const response = await fetch('/api/queue/count');
+                const data = await response.json();
+                this.stats.active = data.count || 0;
+            } catch (e) {
+                console.error('Failed to fetch queue count:', e);
+            }
+        }
+    };
+}
+</script>
+{% endblock %}

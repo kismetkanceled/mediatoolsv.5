@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DroidMate - Media Processing{% endblock %}</title>
+
+    <link rel="icon" type="image/svg+xml" href="/static/img/droidmate-logo.svg">
+    <meta name="theme-color" content="#111827">
+    <meta name="description" content="DroidMate - Media processing for Termux">
+
+    <!-- Tailwind CSS with JIT -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        accent: '#10b981',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 20s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX for dynamic content loading -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+    <!-- Highlight.js for code blocks -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/styles/atom-one-dark.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/highlight.min.js"></script>
+
+    <style>
+        /* Global Styles */
+        * {
+            @apply transition-colors duration-200;
+        }
+
+        html, body {
+            @apply h-full bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            @apply w-2 h-2;
+        }
+
+        ::-webkit-scrollbar-track {
+            @apply bg-gray-900;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            @apply bg-gray-700 rounded-full hover:bg-gray-600;
+        }
+
+        /* Smooth scroll behavior */
+        html {
+            @apply scroll-smooth;
+        }
+
+        /* Focus visible styles */
+        :focus-visible {
+            @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-gray-900 rounded;
+        }
+
+        /* Animation keyframes */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(99, 102, 241, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .animate-glow {
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        /* HTMX indicators */
+        .htmx-indicator {
+            display: none;
+        }
+
+        .htmx-request .htmx-indicator {
+            display: inline-block;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast notifications */
+        .toast {
+            @apply fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg border border-gray-700 z-50 max-w-xs;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Fade animations */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Backdrop blur for cards */
+        .card-glass {
+            @apply bg-gray-800/50 backdrop-blur-xl border border-gray-700/50;
+        }
+
+        /* Gradient text */
+        .text-gradient {
+            @apply bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent;
+        }
+
+        /* Interactive cards */
+        .interactive-card {
+            @apply relative overflow-hidden group;
+        }
+
+        .interactive-card::before {
+            content: '';
+            @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500;
+        }
+
+        /* Code block styling */
+        pre {
+            @apply bg-gray-900/80 border border-gray-700 rounded-lg p-4 overflow-x-auto;
+        }
+
+        code {
+            @apply text-sm font-mono text-gray-300;
+        }
+
+        pre code {
+            @apply p-0 bg-transparent;
+        }
+
+        /* Button base styles */
+        .btn {
+            @apply inline-flex items-center justify-center px-4 py-2 rounded-lg font-medium transition-all duration-200 focus-visible:outline-none;
+        }
+
+        .btn-primary {
+            @apply bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95;
+        }
+
+        .btn-secondary {
+            @apply bg-gray-700 text-gray-100 hover:bg-gray-600 active:scale-95;
+        }
+
+        .btn-ghost {
+            @apply text-gray-300 hover:text-white hover:bg-gray-700/50 active:scale-95;
+        }
+
+        .btn-danger {
+            @apply bg-red-600 text-white hover:bg-red-700 active:scale-95;
+        }
+
+        /* Input base styles */
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="url"],
+        textarea,
+        select {
+            @apply bg-gray-900 border border-gray-700 text-white rounded-lg px-4 py-2 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500;
+        }
+
+        input[type="file"] {
+            @apply file:bg-indigo-600 file:text-white file:border-0 file:rounded file:px-3 file:py-1 file:cursor-pointer hover:file:bg-indigo-700;
+        }
+
+        /* Checkbox and radio */
+        input[type="checkbox"],
+        input[type="radio"] {
+            @apply accent-indigo-600;
+        }
+
+        /* Badge styles */
+        .badge {
+            @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+        }
+
+        .badge-success {
+            @apply bg-green-900/30 text-green-400 border border-green-800;
+        }
+
+        .badge-warning {
+            @apply bg-yellow-900/30 text-yellow-400 border border-yellow-800;
+        }
+
+        .badge-error {
+            @apply bg-red-900/30 text-red-400 border border-red-800;
+        }
+
+        .badge-info {
+            @apply bg-blue-900/30 text-blue-400 border border-blue-800;
+        }
+
+        /* Table styles */
+        table {
+            @apply w-full border-collapse;
+        }
+
+        th {
+            @apply px-4 py-2 text-left text-sm font-semibold text-gray-300 border-b border-gray-700 bg-gray-900/50;
+        }
+
+        td {
+            @apply px-4 py-2 text-sm border-b border-gray-700/30;
+        }
+
+        tr:hover {
+            @apply bg-gray-800/30;
+        }
+
+        /* Alert styles */
+        .alert {
+            @apply px-4 py-3 rounded-lg flex items-start space-x-3;
+        }
+
+        .alert-success {
+            @apply bg-green-900/30 text-green-400 border border-green-800;
+        }
+
+        .alert-warning {
+            @apply bg-yellow-900/30 text-yellow-400 border border-yellow-800;
+        }
+
+        .alert-error {
+            @apply bg-red-900/30 text-red-400 border border-red-800;
+        }
+
+        .alert-info {
+            @apply bg-blue-900/30 text-blue-400 border border-blue-800;
+        }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="flex flex-col">
+    {% block content %}{% endblock %}
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- Keyboard Shortcuts Help -->
+    <div id="shortcuts-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="card-glass rounded-lg p-6 max-w-md">
+            <h2 class="text-xl font-bold text-white mb-4">Keyboard Shortcuts</h2>
+            <div class="space-y-2 text-sm text-gray-300">
+                <div class="flex justify-between"><span class="font-mono">?</span><span>Show this help</span></div>
+                <div class="flex justify-between"><span class="font-mono">Esc</span><span>Close modal</span></div>
+                <div class="flex justify-between"><span class="font-mono">Ctrl+K</span><span>Focus search</span></div>
+            </div>
+            <button onclick="closeShortcuts()" class="w-full mt-4 btn btn-secondary">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Toast Notifications
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-600 border border-green-500',
+                error: 'bg-red-600 border border-red-500',
+                warning: 'bg-yellow-600 border border-yellow-500',
+                info: 'bg-blue-600 border border-blue-500'
+            };
+
+            toast.className = `toast ${colors[type] || colors.info} text-white rounded-lg px-6 py-3 shadow-lg`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+                document.getElementById('shortcuts-modal').classList.toggle('hidden');
+            }
+            if (e.key === 'Escape') {
+                document.getElementById('shortcuts-modal').classList.add('hidden');
+            }
+        });
+
+        function closeShortcuts() {
+            document.getElementById('shortcuts-modal').classList.add('hidden');
+        }
+
+        // HTMX Event Listeners
+        document.body.addEventListener('htmx:responseError', () => {
+            showToast('Request failed. Please try again.', 'error');
+        });
+
+        document.body.addEventListener('htmx:sendError', () => {
+            showToast('Network error. Please check your connection.', 'error');
+        });
+
+        // Syntax highlighting
+        document.addEventListener('htmx:afterSwap', () => {
+            document.querySelectorAll('pre code').forEach(el => {
+                hljs.highlightElement(el);
+            });
+        });
+
+        hljs.highlightAll();
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

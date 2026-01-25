@@ -1,0 +1,53 @@
+{% if status == 'downloading' %}
+<div class="bg-gray-900 rounded-lg p-4" hx-get="/download/progress/{{ task_id }}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML">
+    <div class="flex items-center justify-between mb-2">
+        <span class="text-sm text-gray-300">{{ filename or 'Downloading...' }}</span>
+        <span class="text-sm text-primary">{{ percent|round(1) }}%</span>
+    </div>
+    <div class="w-full bg-gray-700 rounded-full h-2">
+        <div class="bg-primary h-2 rounded-full transition-all duration-300" style="width: {{ percent }}%"></div>
+    </div>
+    <div class="flex justify-between mt-2 text-xs text-gray-500">
+        <span>{{ speed or '...' }}</span>
+        <span>ETA: {{ eta or '...' }}</span>
+    </div>
+</div>
+{% elif status == 'merging' %}
+<div class="bg-gray-900 rounded-lg p-4" hx-get="/download/progress/{{ task_id }}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML">
+    <div class="flex items-center space-x-3">
+        <div class="spinner w-5 h-5 border-2 border-primary border-t-transparent rounded-full"></div>
+        <span class="text-gray-300">Merging video and audio...</span>
+    </div>
+</div>
+{% elif status == 'completed' %}
+<div class="bg-green-900/30 border border-green-700 rounded-lg p-4">
+    <div class="flex items-center space-x-3">
+        <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <span class="text-green-400">Download complete!</span>
+    </div>
+    {% if filename %}
+    <p class="text-sm text-gray-400 mt-2">Saved: {{ filename }}</p>
+    {% endif %}
+</div>
+{% elif status == 'failed' %}
+<div class="bg-red-900/30 border border-red-700 rounded-lg p-4">
+    <div class="flex items-center space-x-3">
+        <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        <span class="text-red-400">Download failed</span>
+    </div>
+    {% if error %}
+    <p class="text-sm text-gray-400 mt-2">{{ error }}</p>
+    {% endif %}
+</div>
+{% else %}
+<div class="bg-gray-900 rounded-lg p-4" hx-get="/download/progress/{{ task_id }}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML">
+    <div class="flex items-center space-x-3">
+        <div class="spinner w-5 h-5 border-2 border-primary border-t-transparent rounded-full"></div>
+        <span class="text-gray-300">Starting download...</span>
+    </div>
+</div>
+{% endif %}

@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Genie - AI Assistant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 25vw;
+            min-width: 360px;
+            max-width: 90vw;
+            height: 85vh;
+            min-height: 500px;
+            max-height: 95vh;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            resize: both;
+        }
+
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            cursor: nw-resize;
+            background: linear-gradient(135deg, #8b5cf6 50%, transparent 50%);
+            border-top-left-radius: 16px;
+            z-index: 10;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .header-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .header-text h1 { font-size: 16px; font-weight: 600; }
+        .header-text p { font-size: 11px; opacity: 0.9; }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: auto;
+        }
+        .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+        .status-dot.offline { background: #ef4444; }
+
+        .main-tabs {
+            display: flex;
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .main-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            color: #64748b;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        .main-tab:hover { color: #8b5cf6; background: #f5f3ff; }
+        .main-tab.active { color: #8b5cf6; border-bottom-color: #8b5cf6; background: white; }
+
+        .tab-panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+        .tab-panel.active { display: flex; }
+
+        .quick-actions {
+            padding: 10px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .quick-actions-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 6px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+        .action-btn {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 6px 4px;
+            font-size: 9px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            transition: all 0.2s;
+            color: #334155;
+        }
+        .action-btn:hover { border-color: #8b5cf6; background: #f5f3ff; }
+        .action-btn .icon { font-size: 16px; }
+        .action-btn.media-action { background: linear-gradient(135deg, #0ea5e9, #06b6d4); color: white; border: none; }
+        .action-btn.media-action:hover { opacity: 0.9; }
+        .action-btn.web-action { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; }
+        .action-btn.web-action:hover { opacity: 0.9; }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .message { max-width: 88%; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.user { align-self: flex-end; }
+        .message.assistant { align-self: flex-start; }
+        .message-content {
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .message.user .message-content {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .message.assistant .message-content {
+            background: #f1f5f9;
+            color: #1e293b;
+            border-bottom-left-radius: 4px;
+        }
+        .message-time { font-size: 10px; color: #94a3b8; margin-top: 3px; padding: 0 4px; }
+        .message.user .message-time { text-align: right; }
+
+        .feedback-controls { display: flex; gap: 6px; margin-top: 6px; padding: 0 4px; }
+        .feedback-btn {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.2s;
+        }
+        .feedback-btn:hover { background: #f8fafc; }
+        .feedback-btn.thumbs-up:hover { border-color: #22c55e; color: #22c55e; }
+        .feedback-btn.thumbs-down:hover { border-color: #ef4444; color: #ef4444; }
+        .feedback-btn.active.thumbs-up { background: #dcfce7; border-color: #22c55e; color: #22c55e; }
+        .feedback-btn.active.thumbs-down { background: #fee2e2; border-color: #ef4444; color: #ef4444; }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px 14px;
+            background: #f1f5f9;
+            border-radius: 14px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+        }
+        .typing-indicator.active { display: block; }
+        .typing-dots { display: flex; gap: 4px; }
+        .typing-dots span {
+            width: 7px; height: 7px;
+            background: #94a3b8;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0.8); } 40% { transform: scale(1.2); } }
+
+        .input-area {
+            padding: 12px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        /* File preview bar */
+        .file-preview-bar {
+            display: none;
+            padding: 8px;
+            background: #f8fafc;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .file-preview-bar.active { display: flex; }
+        .file-preview-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            font-size: 11px;
+        }
+        .file-preview-item img, .file-preview-item video {
+            width: 32px;
+            height: 32px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        .file-preview-item .remove {
+            cursor: pointer;
+            color: #ef4444;
+            font-weight: bold;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        /* Plus button for uploads */
+        .upload-btn {
+            width: 40px;
+            height: 40px;
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            color: #64748b;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .upload-btn:hover {
+            background: #f5f3ff;
+            border-color: #8b5cf6;
+            color: #8b5cf6;
+        }
+        .upload-btn input { display: none; }
+
+        .input-field { flex: 1; }
+        .input-field textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 13px;
+            resize: none;
+            max-height: 100px;
+            font-family: inherit;
+            line-height: 1.4;
+        }
+        .input-field textarea:focus { outline: none; border-color: #8b5cf6; }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .send-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(99,102,241,0.4); }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-content h3 { font-size: 16px; margin-bottom: 14px; color: #1e293b; }
+        .modal-field { margin-bottom: 14px; }
+        .modal-field label { display: block; font-size: 12px; font-weight: 500; color: #64748b; margin-bottom: 5px; }
+        .modal-field input, .modal-field textarea, .modal-field select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .modal-field textarea { resize: vertical; min-height: 70px; }
+        .modal-field input:focus, .modal-field textarea:focus, .modal-field select:focus { outline: none; border-color: #8b5cf6; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+        .modal-btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .modal-btn.cancel { background: #f1f5f9; color: #64748b; }
+        .modal-btn.submit { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; }
+        .modal-btn:hover { transform: translateY(-1px); }
+
+        .tag { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 3px 8px; border-radius: 10px; font-size: 11px; display: inline-block; margin: 2px; }
+
+        /* Web result card */
+        .web-result {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 8px;
+        }
+        .web-result img {
+            max-width: 100%;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        .web-result a {
+            color: #6366f1;
+            text-decoration: none;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="resize-handle"></div>
+
+        <div class="header">
+            <div class="header-icon">✨</div>
+            <div class="header-text">
+                <h1>Impact Genie</h1>
+                <p>AI Content & Media Assistant</p>
+            </div>
+            <div class="status-dot" id="statusDot"></div>
+        </div>
+
+        <div class="main-tabs">
+            <div class="main-tab active" data-panel="content">
+                <span>📝</span> Content
+            </div>
+            <div class="main-tab" data-panel="media">
+                <span>🎬</span> Media
+            </div>
+            <div class="main-tab" data-panel="web">
+                <span>🌐</span> Web
+            </div>
+        </div>
+
+        <!-- Content Tab -->
+        <div class="tab-panel active" id="content-panel">
+            <div class="quick-actions">
+                <div class="quick-actions-label">Platform Recipes</div>
+                <div class="actions-grid">
+                    <button class="action-btn" data-action="instagram"><span class="icon">📸</span>Instagram</button>
+                    <button class="action-btn" data-action="tiktok"><span class="icon">🎵</span>TikTok</button>
+                    <button class="action-btn" data-action="twitter"><span class="icon">🐦</span>Twitter</button>
+                    <button class="action-btn" data-action="snapchat"><span class="icon">👻</span>Snapchat</button>
+                    <button class="action-btn" data-action="facebook"><span class="icon">📘</span>Facebook</button>
+                    <button class="action-btn" data-action="onlyfans"><span class="icon">💎</span>OnlyFans</button>
+                    <button class="action-btn" data-action="tags"><span class="icon">#️⃣</span>Hashtags</button>
+                    <button class="action-btn" data-action="caption"><span class="icon">✍️</span>Caption</button>
+                </div>
+            </div>
+
+            <div class="messages" id="messages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        Hi! I'm your AI content assistant. I can create posts, generate hashtags, and help with your content strategy. Use the + button to attach files, or just ask me anything!
+                    </div>
+                    <div class="message-time">Just now</div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="input-area">
+                <div class="file-preview-bar" id="filePreviewBar"></div>
+                <div class="input-wrapper">
+                    <label class="upload-btn">
+                        <span>+</span>
+                        <input type="file" id="fileUpload" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+                    </label>
+                    <div class="input-field">
+                        <textarea id="userInput" placeholder="Type your message..." rows="1"></textarea>
+                    </div>
+                    <button class="send-btn" id="sendBtn">➤</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Media Tab -->
+        <div class="tab-panel" id="media-panel">
+            <div class="quick-actions">
+                <div class="quick-actions-label">Media Operations</div>
+                <div class="actions-grid">
+                    <button class="action-btn media-action" data-media="download"><span class="icon">⬇️</span>Download</button>
+                    <button class="action-btn media-action" data-media="trim"><span class="icon">✂️</span>Trim</button>
+                    <button class="action-btn media-action" data-media="crop"><span class="icon">🖼️</span>Crop</button>
+                    <button class="action-btn media-action" data-media="resize"><span class="icon">📐</span>Resize</button>
+                    <button class="action-btn media-action" data-media="join"><span class="icon">🔗</span>Join</button>
+                    <button class="action-btn media-action" data-media="compress"><span class="icon">📦</span>Compress</button>
+                    <button class="action-btn media-action" data-media="convert"><span class="icon">🔄</span>Convert</button>
+                    <button class="action-btn" data-media="credentials"><span class="icon">🔐</span>Credentials</button>
+                </div>
+            </div>
+
+            <div class="messages" id="mediaMessages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        Welcome to Media Operations! Use the + button to upload files, or paste a URL to download media. I can trim, crop, resize, compress, and convert your files.
+                    </div>
+                    <div class="message-time">Just now</div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="mediaTypingIndicator">
+                <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="input-area">
+                <div class="file-preview-bar" id="mediaFilePreviewBar"></div>
+                <div class="input-wrapper">
+                    <label class="upload-btn">
+                        <span>+</span>
+                        <input type="file" id="mediaFileUpload" multiple accept="image/*,video/*,audio/*">
+                    </label>
+                    <div class="input-field">
+                        <textarea id="mediaInput" placeholder="Paste URL or describe task..." rows="1"></textarea>
+                    </div>
+                    <button class="send-btn" id="mediaSendBtn">➤</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Web Tab (Stagehand) -->
+        <div class="tab-panel" id="web-panel">
+            <div class="quick-actions">
+                <div class="quick-actions-label">Web Actions (Stagehand)</div>
+                <div class="actions-grid">
+                    <button class="action-btn web-action" data-web="search"><span class="icon">🔍</span>Search</button>
+                    <button class="action-btn web-action" data-web="screenshot"><span class="icon">📸</span>Screenshot</button>
+                    <button class="action-btn web-action" data-web="extract"><span class="icon">📄</span>Extract</button>
+                    <button class="action-btn web-action" data-web="trending"><span class="icon">📈</span>Trending</button>
+                    <button class="action-btn web-action" data-web="post"><span class="icon">📤</span>Auto-Post</button>
+                    <button class="action-btn web-action" data-web="monitor"><span class="icon">👁️</span>Monitor</button>
+                    <button class="action-btn web-action" data-web="scrape"><span class="icon">🕷️</span>Scrape</button>
+                    <button class="action-btn web-action" data-web="recipe"><span class="icon">📋</span>Recipes</button>
+                </div>
+            </div>
+
+            <div class="messages" id="webMessages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        Web Automation powered by Stagehand! I can browse the internet, take screenshots, extract content, and execute automation recipes. What would you like me to do?
+                    </div>
+                    <div class="message-time">Just now</div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="webTypingIndicator">
+                <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <div class="input-field">
+                        <textarea id="webInput" placeholder="Enter URL or describe what to search/do..." rows="1"></textarea>
+                    </div>
+                    <button class="send-btn" id="webSendBtn">➤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Regenerate Modal -->
+    <div class="modal" id="regenerateModal">
+        <div class="modal-content">
+            <h3>🔄 Help me improve</h3>
+            <div class="modal-field">
+                <label>What did I do well?</label>
+                <textarea id="feedbackGood" placeholder="e.g., The tone was perfect..."></textarea>
+            </div>
+            <div class="modal-field">
+                <label>What could be better?</label>
+                <textarea id="feedbackBad" placeholder="e.g., Too long, needs more hashtags..."></textarea>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('regenerateModal')">Cancel</button>
+                <button class="modal-btn submit" id="submitRegenerate">Regenerate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Platform Modal -->
+    <div class="modal" id="platformModal">
+        <div class="modal-content">
+            <h3 id="platformModalTitle">📝 Create Post</h3>
+            <div id="platformInfo" style="font-size: 11px; color: #64748b; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 8px;"></div>
+            <div class="modal-field">
+                <label>Describe your content</label>
+                <textarea id="platformContext" placeholder="What's in your photo/video?"></textarea>
+            </div>
+            <div class="modal-field">
+                <label>Tone</label>
+                <select id="platformTone">
+                    <option value="casual">Casual & Friendly</option>
+                    <option value="professional">Professional</option>
+                    <option value="funny">Funny & Playful</option>
+                    <option value="flirty">Flirty & Fun</option>
+                    <option value="inspirational">Inspirational</option>
+                </select>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('platformModal')">Cancel</button>
+                <button class="modal-btn submit" id="submitPlatform">Generate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Credentials Modal -->
+    <div class="modal" id="credentialsModal">
+        <div class="modal-content">
+            <h3>🔐 Saved Credentials</h3>
+            <p style="font-size: 11px; color: #64748b; margin-bottom: 12px;">Store login info for authenticated downloads.</p>
+            <div class="modal-field">
+                <label>Site</label>
+                <select id="credSite">
+                    <option value="onlyfans">OnlyFans</option>
+                    <option value="fansly">Fansly</option>
+                    <option value="twitter">Twitter/X</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="youtube">YouTube Premium</option>
+                </select>
+            </div>
+            <div class="modal-field">
+                <label>Username/Email</label>
+                <input type="text" id="credUsername">
+            </div>
+            <div class="modal-field">
+                <label>Password</label>
+                <input type="password" id="credPassword">
+            </div>
+            <div class="modal-field">
+                <label>Or paste cookies</label>
+                <textarea id="credCookies" placeholder="# Netscape HTTP Cookie File..."></textarea>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('credentialsModal')">Cancel</button>
+                <button class="modal-btn submit" id="submitCredentials">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const USER_ID = localStorage.getItem('impactGenieUserId') || (() => {
+            const id = 'user-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('impactGenieUserId', id);
+            return id;
+        })();
+
+        const SITE_PROFILES = {
+            instagram: { name: 'Instagram', icon: '📸', maxCaption: 2200, recCaption: 150, maxTags: 30, recTags: 11 },
+            tiktok: { name: 'TikTok', icon: '🎵', maxCaption: 2200, recCaption: 100, maxTags: 5, recTags: 3 },
+            twitter: { name: 'Twitter/X', icon: '🐦', maxCaption: 280, recCaption: 100, maxTags: 3, recTags: 2 },
+            snapchat: { name: 'Snapchat', icon: '👻', maxCaption: 250, recCaption: 50, maxTags: 0, recTags: 0 },
+            facebook: { name: 'Facebook', icon: '📘', maxCaption: 63206, recCaption: 80, maxTags: 5, recTags: 2 },
+            onlyfans: { name: 'OnlyFans', icon: '💎', maxCaption: 1000, recCaption: 200, maxTags: 5, recTags: 3 }
+        };
+
+        let uploadedFiles = [];
+        let conversationHistory = [];
+        let currentPlatform = null;
+        let currentMessageId = null;
+
+        // Tab switching
+        document.querySelectorAll('.main-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.panel + '-panel').classList.add('active');
+            });
+        });
+
+        // Check API status
+        async function checkStatus() {
+            try {
+                const res = await fetch(API_BASE + '/health');
+                const data = await res.json();
+                document.getElementById('statusDot').className = 'status-dot online';
+            } catch { document.getElementById('statusDot').className = 'status-dot offline'; }
+        }
+        checkStatus();
+        setInterval(checkStatus, 30000);
+
+        // File upload handling
+        function setupFileUpload(inputId, previewBarId) {
+            const input = document.getElementById(inputId);
+            const previewBar = document.getElementById(previewBarId);
+
+            input.addEventListener('change', () => {
+                const files = Array.from(input.files);
+                files.forEach(file => {
+                    uploadedFiles.push(file);
+                    addFilePreview(file, previewBar);
+                });
+                previewBar.classList.add('active');
+                input.value = '';
+            });
+        }
+
+        function addFilePreview(file, previewBar) {
+            const item = document.createElement('div');
+            item.className = 'file-preview-item';
+
+            if (file.type.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                item.appendChild(img);
+            } else if (file.type.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file);
+                item.appendChild(video);
+            } else {
+                item.innerHTML = `<span>📄</span>`;
+            }
+
+            item.innerHTML += `<span>${file.name.substring(0, 15)}...</span><span class="remove" onclick="removeFile('${file.name}', this)">×</span>`;
+            previewBar.appendChild(item);
+        }
+
+        function removeFile(fileName, element) {
+            uploadedFiles = uploadedFiles.filter(f => f.name !== fileName);
+            element.parentElement.remove();
+            const previewBar = element.closest('.file-preview-bar');
+            if (previewBar.children.length === 0) previewBar.classList.remove('active');
+        }
+
+        setupFileUpload('fileUpload', 'filePreviewBar');
+        setupFileUpload('mediaFileUpload', 'mediaFilePreviewBar');
+
+        // Auto-resize textareas
+        document.querySelectorAll('textarea').forEach(el => {
+            el.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+            });
+            el.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    this.closest('.input-area').querySelector('.send-btn').click();
+                }
+            });
+        });
+
+        // Platform buttons
+        document.querySelectorAll('.action-btn[data-action]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.dataset.action;
+                if (SITE_PROFILES[action]) {
+                    currentPlatform = action;
+                    const p = SITE_PROFILES[action];
+                    document.getElementById('platformModalTitle').textContent = `${p.icon} Create ${p.name} Post`;
+                    document.getElementById('platformInfo').innerHTML = `Caption: ${p.recCaption} chars (max ${p.maxCaption})<br>Hashtags: ${p.recTags} recommended`;
+                    document.getElementById('platformModal').classList.add('active');
+                } else if (action === 'tags') {
+                    document.getElementById('userInput').value = 'Generate hashtags for: ';
+                    document.getElementById('userInput').focus();
+                } else if (action === 'caption') {
+                    document.getElementById('userInput').value = 'Write a caption for: ';
+                    document.getElementById('userInput').focus();
+                }
+            });
+        });
+
+        // Media buttons
+        document.querySelectorAll('.action-btn[data-media]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.dataset.media;
+                if (action === 'credentials') {
+                    document.getElementById('credentialsModal').classList.add('active');
+                } else {
+                    document.getElementById('mediaInput').value = `${action}: `;
+                    document.getElementById('mediaInput').focus();
+                }
+            });
+        });
+
+        // Web buttons
+        document.querySelectorAll('.action-btn[data-web]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.dataset.web;
+                const prompts = {
+                    search: 'Search the web for: ',
+                    screenshot: 'Take a screenshot of: ',
+                    extract: 'Extract content from: ',
+                    trending: 'Show me trending topics on ',
+                    post: 'Auto-post to ',
+                    monitor: 'Monitor this page for changes: ',
+                    scrape: 'Scrape data from: ',
+                    recipe: 'Create automation recipe for '
+                };
+                document.getElementById('webInput').value = prompts[action] || '';
+                document.getElementById('webInput').focus();
+            });
+        });
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Platform submit
+        document.getElementById('submitPlatform').addEventListener('click', () => {
+            const context = document.getElementById('platformContext').value;
+            const tone = document.getElementById('platformTone').value;
+            if (!context.trim()) return alert('Please describe your content');
+            closeModal('platformModal');
+            const p = SITE_PROFILES[currentPlatform];
+            document.getElementById('userInput').value = `Create a ${p.name} post. Content: ${context}. Tone: ${tone}. (${p.recCaption} chars, ${p.recTags} hashtags)`;
+            document.getElementById('sendBtn').click();
+        });
+
+        // Credentials submit
+        document.getElementById('submitCredentials').addEventListener('click', () => {
+            const site = document.getElementById('credSite').value;
+            const creds = JSON.parse(localStorage.getItem('mediaCredentials') || '{}');
+            creds[site] = {
+                username: document.getElementById('credUsername').value,
+                password: document.getElementById('credPassword').value,
+                cookies: document.getElementById('credCookies').value
+            };
+            localStorage.setItem('mediaCredentials', JSON.stringify(creds));
+            closeModal('credentialsModal');
+            addMessage('mediaMessages', `✓ Credentials saved for ${site}`, false);
+        });
+
+        // Regenerate submit
+        document.getElementById('submitRegenerate').addEventListener('click', () => {
+            const good = document.getElementById('feedbackGood').value;
+            const bad = document.getElementById('feedbackBad').value;
+            closeModal('regenerateModal');
+            const orig = conversationHistory.find(m => m.id === currentMessageId);
+            if (orig) {
+                document.getElementById('userInput').value = `Regenerate. Good: ${good || 'N/A'}. Improve: ${bad || 'N/A'}. Original: "${orig.content.substring(0, 100)}..."`;
+                document.getElementById('sendBtn').click();
+            }
+        });
+
+        function formatTime() {
+            return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        }
+
+        function addMessage(containerId, content, isUser, msgId = null) {
+            const container = document.getElementById(containerId);
+            const id = msgId || 'msg-' + Date.now();
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'assistant'}`;
+            div.dataset.id = id;
+
+            let feedback = '';
+            if (!isUser && containerId === 'messages') {
+                feedback = `<div class="feedback-controls">
+                    <button class="feedback-btn thumbs-up" onclick="toggleFeedback(this, '${id}', 'up')">👍</button>
+                    <button class="feedback-btn thumbs-down" onclick="toggleFeedback(this, '${id}', 'down')">👎</button>
+                    <button class="feedback-btn" onclick="openRegenerate('${id}')">🔄</button>
+                </div>`;
+            }
+
+            div.innerHTML = `
+                <div class="message-content">${content.replace(/#(\w+)/g, '<span class="tag">#$1</span>').replace(/\n/g, '<br>')}</div>
+                <div class="message-time">${formatTime()}</div>
+                ${feedback}
+            `;
+
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            conversationHistory.push({ id, role: isUser ? 'user' : 'assistant', content });
+            return id;
+        }
+
+        function toggleFeedback(btn, msgId, type) {
+            const controls = btn.parentElement;
+            controls.querySelectorAll('.feedback-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function openRegenerate(msgId) {
+            currentMessageId = msgId;
+            document.getElementById('regenerateModal').classList.add('active');
+        }
+
+        // Send message - Content tab
+        document.getElementById('sendBtn').addEventListener('click', async () => {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message && uploadedFiles.length === 0) return;
+
+            input.value = '';
+            input.style.height = 'auto';
+            document.getElementById('sendBtn').disabled = true;
+
+            // Show user message
+            let userMsg = message;
+            if (uploadedFiles.length > 0) {
+                userMsg += `\n[Attached: ${uploadedFiles.map(f => f.name).join(', ')}]`;
+            }
+            addMessage('messages', userMsg, true);
+
+            document.getElementById('typingIndicator').classList.add('active');
+
+            try {
+                // If files attached, send as FormData
+                let res;
+                if (uploadedFiles.length > 0) {
+                    const formData = new FormData();
+                    formData.append('message', message);
+                    formData.append('user_id', USER_ID);
+                    uploadedFiles.forEach(f => formData.append('files', f));
+
+                    res = await fetch(API_BASE + '/api/chat', {
+                        method: 'POST',
+                        body: formData
+                    });
+                } else {
+                    res = await fetch(API_BASE + '/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message, user_id: USER_ID, site_profiles: SITE_PROFILES })
+                    });
+                }
+
+                const data = await res.json();
+                document.getElementById('typingIndicator').classList.remove('active');
+                addMessage('messages', data.response || data.content || 'I processed your request.', false);
+            } catch (e) {
+                document.getElementById('typingIndicator').classList.remove('active');
+                // Fallback
+                try {
+                    const res = await fetch(API_BASE + '/api/suggest-tags', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ caption: message, platform: 'instagram', user_id: USER_ID })
+                    });
+                    const data = await res.json();
+                    if (data.tags?.length) {
+                        addMessage('messages', 'Here are some suggestions:\n\n' + data.tags.map(t => '#' + t.tag).join(' '), false);
+                    } else {
+                        addMessage('messages', 'Connection error. Please configure nginx proxy in Plesk.', false);
+                    }
+                } catch { addMessage('messages', 'Cannot connect to API.', false); }
+            }
+
+            uploadedFiles = [];
+            document.getElementById('filePreviewBar').innerHTML = '';
+            document.getElementById('filePreviewBar').classList.remove('active');
+            document.getElementById('sendBtn').disabled = false;
+        });
+
+        // Send message - Media tab
+        document.getElementById('mediaSendBtn').addEventListener('click', async () => {
+            const input = document.getElementById('mediaInput');
+            const message = input.value.trim();
+            if (!message && uploadedFiles.length === 0) return;
+
+            input.value = '';
+            document.getElementById('mediaSendBtn').disabled = true;
+
+            let userMsg = message;
+            if (uploadedFiles.length > 0) {
+                userMsg += `\n[Files: ${uploadedFiles.map(f => f.name).join(', ')}]`;
+            }
+            addMessage('mediaMessages', userMsg, true);
+
+            document.getElementById('mediaTypingIndicator').classList.add('active');
+
+            // Check if URL for download
+            if (message.match(/^https?:\/\//)) {
+                try {
+                    const creds = JSON.parse(localStorage.getItem('mediaCredentials') || '{}');
+                    const res = await fetch(API_BASE + '/api/media/download', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url: message, user_id: USER_ID, credentials: creds })
+                    });
+                    const data = await res.json();
+                    document.getElementById('mediaTypingIndicator').classList.remove('active');
+                    if (data.success) {
+                        addMessage('mediaMessages', `✓ Downloaded: ${data.filename}\nSize: ${(data.size/1024/1024).toFixed(1)} MB\n<a href="${data.download_url}">Download</a>`, false);
+                    } else {
+                        addMessage('mediaMessages', `❌ Download failed: ${data.error}`, false);
+                    }
+                } catch (e) {
+                    document.getElementById('mediaTypingIndicator').classList.remove('active');
+                    addMessage('mediaMessages', `❌ Error: ${e.message}`, false);
+                }
+            } else if (uploadedFiles.length > 0) {
+                // Process files
+                const formData = new FormData();
+                formData.append('user_id', USER_ID);
+
+                // Parse operation from message
+                const ops = ['trim', 'crop', 'resize', 'compress', 'convert', 'join'];
+                let op = ops.find(o => message.toLowerCase().includes(o)) || 'info';
+                formData.append('operation', op);
+                uploadedFiles.forEach(f => formData.append('file', f));
+
+                try {
+                    const res = await fetch(API_BASE + '/api/media/process', { method: 'POST', body: formData });
+                    const data = await res.json();
+                    document.getElementById('mediaTypingIndicator').classList.remove('active');
+                    if (data.success) {
+                        addMessage('mediaMessages', `✓ ${op} complete!\nOutput: ${data.filename}`, false);
+                    } else {
+                        addMessage('mediaMessages', `❌ Failed: ${data.error}`, false);
+                    }
+                } catch (e) {
+                    document.getElementById('mediaTypingIndicator').classList.remove('active');
+                    addMessage('mediaMessages', `❌ Error: ${e.message}`, false);
+                }
+            } else {
+                document.getElementById('mediaTypingIndicator').classList.remove('active');
+                addMessage('mediaMessages', 'Use the + button to upload files, or paste a URL to download.', false);
+            }
+
+            uploadedFiles = [];
+            document.getElementById('mediaFilePreviewBar').innerHTML = '';
+            document.getElementById('mediaFilePreviewBar').classList.remove('active');
+            document.getElementById('mediaSendBtn').disabled = false;
+        });
+
+        // Send message - Web tab (Stagehand)
+        document.getElementById('webSendBtn').addEventListener('click', async () => {
+            const input = document.getElementById('webInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            input.value = '';
+            document.getElementById('webSendBtn').disabled = true;
+            addMessage('webMessages', message, true);
+            document.getElementById('webTypingIndicator').classList.add('active');
+
+            try {
+                // Determine action
+                let action = 'content';
+                let url = message;
+
+                if (message.toLowerCase().startsWith('search')) {
+                    action = 'search';
+                    url = 'https://www.google.com/search?q=' + encodeURIComponent(message.replace(/^search\s*(the web\s*)?(for\s*)?:?\s*/i, ''));
+                } else if (message.toLowerCase().startsWith('screenshot')) {
+                    action = 'screenshot';
+                    url = message.replace(/^screenshot\s*(of\s*)?:?\s*/i, '');
+                } else if (message.toLowerCase().startsWith('extract')) {
+                    action = 'content';
+                    url = message.replace(/^extract\s*(content\s*)?(from\s*)?:?\s*/i, '');
+                } else if (!message.startsWith('http')) {
+                    // Default to search
+                    action = 'search';
+                    url = 'https://www.google.com/search?q=' + encodeURIComponent(message);
+                }
+
+                const endpoint = action === 'screenshot' ? '/api/stagehand/screenshot' : '/api/stagehand/content';
+                const res = await fetch(API_BASE + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, user_id: USER_ID })
+                });
+
+                const data = await res.json();
+                document.getElementById('webTypingIndicator').classList.remove('active');
+
+                if (data.success) {
+                    if (action === 'screenshot' && data.screenshot) {
+                        addMessage('webMessages', `<div class="web-result"><img src="/screenshots/${data.screenshot}" alt="Screenshot"><a href="/screenshots/${data.screenshot}" target="_blank">View full size</a></div>`, false);
+                    } else if (data.content) {
+                        // Summarize content
+                        const summary = data.content.substring(0, 500).replace(/<[^>]*>/g, '');
+                        addMessage('webMessages', `<div class="web-result"><strong>Content from ${url}:</strong><br><br>${summary}...</div>`, false);
+                    }
+                } else {
+                    addMessage('webMessages', `❌ Failed: ${data.error || 'Unknown error'}`, false);
+                }
+            } catch (e) {
+                document.getElementById('webTypingIndicator').classList.remove('active');
+                addMessage('webMessages', `Web automation requires Stagehand service. Error: ${e.message}`, false);
+            }
+
+            document.getElementById('webSendBtn').disabled = false;
+        });
+    </script>
+</body>
+</html>

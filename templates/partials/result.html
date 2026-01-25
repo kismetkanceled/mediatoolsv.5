@@ -1,0 +1,52 @@
+{% if success %}
+<div class="bg-green-900/30 border border-green-700 rounded-lg p-4 fade-in">
+    <div class="flex items-start space-x-3">
+        <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <div class="flex-1">
+            <p class="text-green-400 font-medium">{{ message or 'Operation completed successfully!' }}</p>
+            {% if results %}
+            <div class="mt-3 space-y-2">
+                {% for result in results %}
+                <div class="text-sm {% if result.success %}text-gray-300{% else %}text-red-400{% endif %}">
+                    {% if result.success %}
+                    <span class="text-green-500">&#10003;</span>
+                    {% else %}
+                    <span class="text-red-500">&#10007;</span>
+                    {% endif %}
+                    {{ result.input or result.filename or 'File' }}
+                    {% if result.dimensions %} - {{ result.dimensions }}{% endif %}
+                    {% if result.reduction %} ({{ result.reduction }} smaller){% endif %}
+                    {% if result.error %} - {{ result.error }}{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if output_path %}
+            <p class="text-sm text-gray-400 mt-2">Output: {{ output_path }}</p>
+            {% endif %}
+            {% if success_count is defined %}
+            <p class="text-sm text-gray-400 mt-2">
+                Processed: {{ success_count }} successful
+                {% if failed_count %}, {{ failed_count }} failed{% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="bg-red-900/30 border border-red-700 rounded-lg p-4 fade-in">
+    <div class="flex items-start space-x-3">
+        <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        <div>
+            <p class="text-red-400 font-medium">{{ message or 'Operation failed' }}</p>
+            {% if error %}
+            <p class="text-sm text-gray-400 mt-1">{{ error }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}

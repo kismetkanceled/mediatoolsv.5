@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Application
+files/staging/*
+files/output/*
+media-output/*
+!files/staging/.gitkeep
+!files/output/.gitkeep
+!media-output/.gitkeep
+
+# Databases
+*.db
+files.db/
+tasks.db/
+
+# Logs
+logs/*.log
+*.log
+
+# Environment
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Temp files
+temp/*
+!temp/.gitkeep
+*.tmp
+*.temp
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Secrets
+config/production.yaml
+config/secrets.yaml
+
+# Editor backups
+*~
+\#*\#
+.#*
+
+# Coverage
+htmlcov/
+.coverage
+.pytest_cache/

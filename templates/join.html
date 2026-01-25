@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Join Videos - GenieHelper{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-white">Join Videos</h1>
+        <p class="text-gray-400 mt-2">Concatenate multiple videos into a single file</p>
+    </div>
+
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+        <form id="join-form">
+            <!-- File Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Select Videos (2 or more)</label>
+                <div class="bg-gray-900 rounded-lg p-4">
+                    <input type="file" name="files" id="join-files" multiple accept="video/*,.mp4,.mkv,.avi,.mov,.webm" class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-indigo-600 file:cursor-pointer cursor-pointer">
+                </div>
+            </div>
+
+            <!-- File List -->
+            <div id="file-list" class="mb-6 hidden">
+                <label class="block text-sm font-medium text-gray-300 mb-2">Selected Files (in order)</label>
+                <ul id="files-ul" class="space-y-2 bg-gray-900 rounded-lg p-4"></ul>
+                <p class="text-xs text-gray-500 mt-2">Videos will be joined in the order shown above</p>
+            </div>
+
+            <button type="submit" id="join-btn" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                <span id="join-spinner" class="hidden spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                Join Videos
+            </button>
+        </form>
+        <div id="join-result" class="mt-6"></div>
+    </div>
+
+    <!-- Tips -->
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+        <h3 class="text-lg font-semibold text-white mb-3">Join Tips</h3>
+        <ul class="space-y-2 text-gray-400 text-sm">
+            <li>- Select at least 2 video files to join</li>
+            <li>- Videos will be concatenated in the order selected</li>
+            <li>- For best results, use videos with the same resolution and codec</li>
+            <li>- Output will be in MP4 format</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+document.getElementById('join-files').addEventListener('change', function(e) {
+    const files = Array.from(e.target.files);
+    const fileList = document.getElementById('file-list');
+    const ul = document.getElementById('files-ul');
+
+    if (files.length > 0) {
+        fileList.classList.remove('hidden');
+        ul.innerHTML = files.map((f, i) => `
+            <li class="flex items-center gap-2 text-gray-300">
+                <span class="w-6 h-6 flex items-center justify-center bg-primary/30 text-primary rounded text-sm">${i + 1}</span>
+                <span>${f.name}</span>
+                <span class="text-gray-500 text-sm">(${(f.size / 1024 / 1024).toFixed(1)} MB)</span>
+            </li>
+        `).join('');
+    } else {
+        fileList.classList.add('hidden');
+    }
+});
+
+document.getElementById('join-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const btn = document.getElementById('join-btn');
+    const spinner = document.getElementById('join-spinner');
+    const result = document.getElementById('join-result');
+
+    btn.disabled = true;
+    spinner.classList.remove('hidden');
+    result.innerHTML = '<p class="text-gray-400">Processing... This may take a while for large files.</p>';
+
+    try {
+        const response = await fetch('/join/videos', { method: 'POST', body: formData });
+        const data = await response.json();
+
+        if (data.success) {
+            result.innerHTML = `
+                <div class="bg-green-900/30 border border-green-700 rounded-lg p-4">
+                    <p class="text-green-400 font-medium">Videos joined successfully!</p>
+                    <a href="${data.download_url}" class="inline-block mt-2 px-4 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg">Download</a>
+                </div>`;
+        } else {
+            result.innerHTML = `<div class="bg-red-900/30 border border-red-700 rounded-lg p-3 text-red-400">${data.error}</div>`;
+        }
+    } catch (err) {
+        result.innerHTML = `<div class="bg-red-900/30 border border-red-700 rounded-lg p-3 text-red-400">Error: ${err.message}</div>`;
+    } finally {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+    }
+});
+</script>
+{% endblock %}

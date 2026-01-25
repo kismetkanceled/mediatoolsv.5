@@ -1,0 +1,357 @@
+
+# DroidMate Configuration - Optimized for LLM Agent Execution
+# This file defines the complete system architecture and behavior
+
+# ============================================================================
+# APPLICATION CORE
+# ============================================================================
+app:
+  name: DroidMate
+  version: 1.0.0
+  debug: ${DEBUG:-false}
+  host: ${HOST:-127.0.0.1}
+  port: ${PORT:-5000}
+  secret_key: ${SECRET_KEY:-change-me-in-production-use-uuid4}
+  
+  # Environment detection
+  environment: ${ENVIRONMENT:-termux}  # Options: termux, docker, linux, development
+
+# ============================================================================
+# FILE STORAGE ARCHITECTURE
+# ============================================================================
+storage:
+  # Strategy: UUID-based naming with SQLite metadata
+  strategy: uuid_metadata
+  
+  # Base paths (auto-expanded: ~ for home directory)
+  paths:
+    base: ${STORAGE_BASE:-/var/www/vhosts/geniehelper.com/Geniehelper.info}
+  
+  # File handling
+  max_upload_mb: ${MAX_UPLOAD_MB:-500}
+  max_file_size_mb: ${MAX_FILE_SIZE_MB:-2000}
+  chunk_size_mb: 10
+  
+  # Cleanup policies
+  retention:
+    policy: user_managed
+    auto_cleanup_days: 7
+    cleanup_staging_hours: 24
+    cleanup_temp_hours: 1
+
+# ============================================================================
+# DATABASE CONFIGURATION
+# ============================================================================
+database:
+  engine: sqlite
+  files_db: ${DB_FILES:-data/files.db}
+  tasks_db: ${DB_TASKS:-data/tasks.db}
+  timeout: 30
+  check_same_thread: false
+  
+  backup:
+    enabled: true
+    interval_hours: 24
+    retention_count: 7
+    path: ${BACKUP_PATH:-~/apps/droidmate/backups}
+
+# ============================================================================
+# TASK QUEUE SYSTEM (ABSTRACTION LAYER)
+# ============================================================================
+task_queue:
+  backend: ${TASK_BACKEND:-threading}
+  
+  threading:
+    workers: ${TASK_WORKERS:-2}
+    max_queue_size: 100
+    worker_timeout_seconds: 3600
+  
+  celery:
+    broker_url: ${CELERY_BROKER:-redis://localhost:6379/0}
+    result_backend: ${CELERY_RESULT:-redis://localhost:6379/1}
+    task_serializer: json
+    result_serializer: json
+    accept_content: [json]
+    timezone: UTC
+    enable_utc: true
+    worker_concurrency: 4
+    worker_prefetch_multiplier: 1
+    task_acks_late: true
+    task_soft_time_limit: 3600
+    task_time_limit: 3900
+  
+  common:
+    max_retries: ${TASK_MAX_RETRIES:-3}
+    retry_delay_seconds: 60
+    retry_backoff: true
+    retry_jitter: true
+    progress_update_interval: 0.5
+
+# ============================================================================
+# FFMPEG CONFIGURATION
+# ============================================================================
+ffmpeg:
+  binary: ${FFMPEG_BIN:-ffmpeg}
+  probe_binary: ${FFPROBE_BIN:-ffprobe}
+  threads: ${FFMPEG_THREADS:-0}
+  hardware_accel: ${FFMPEG_HWACCEL:-auto}
+  
+  presets:
+    balanced:
+      description: "Good quality, reasonable file size"
+      codec: libx264
+      crf: 23
+      preset: medium
+      audio_codec: aac
+      audio_bitrate: 128k
+      
+    high:
+      description: "Higher compression, smaller files"
+      codec: libx264
+      crf: 28
+      preset: fast
+      audio_codec: aac
+      audio_bitrate: 96k
+      
+    extreme:
+      description: "Maximum compression"
+      codec: libx265
+      crf: 32
+      preset: veryfast
+      audio_codec: aac
+      audio_bitrate: 64k
+      
+    quality:
+      description: "Minimal quality loss"
+      codec: libx264
+      crf: 18
+      preset: slow
+      audio_codec: aac
+      audio_bitrate: 192k
+  
+  resolutions:
+    4k: 2160
+    1080p: 1080
+    720p: 720
+    480p: 480
+    360p: 360
+  
+  defaults:
+    video_codec: libx264
+    audio_codec: aac
+    container: mp4
+    copy_mode_threshold_seconds: 300
+
+# ============================================================================
+# EXTERNAL TOOLS
+# ============================================================================
+tools:
+  ytdlp:
+    binary: ${YTDLP_BIN:-yt-dlp}
+    default_format: "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
+    max_downloads: ${YTDLP_MAX_DOWNLOADS:-10}
+    rate_limit: ${YTDLP_RATE_LIMIT:-10M}
+    retries: 5
+    
+  pandoc:
+    binary: ${PANDOC_BIN:-pandoc}
+    pdf_engine: ${PDF_ENGINE:-pdflatex}
+    
+  poppler:
+    binary: ${POPPLER_BIN:-pdftoppm}
+    dpi: 300
+    
+  imagemagick:
+    binary: ${IMAGEMAGICK_BIN:-convert}
+    max_memory: 256MiB
+    max_width: 10000
+    max_height: 10000
+
+# ============================================================================
+# SECURITY & VALIDATION
+# ============================================================================
+security:
+  allowed_extensions:
+    video: [.mp4, .mkv, .avi, .mov, .webm, .flv, .m4v, .wmv]
+    image: [.jpg, .jpeg, .png, .gif, .webp, .bmp, .tiff, .svg]
+    document: [.pdf, .docx, .doc, .md, .html, .txt, .odt]
+    audio: [.mp3, .wav, .aac, .flac, .ogg, .m4a]
+  
+  strict_mime_checking: true
+  validate_paths: true
+  allow_symlinks: false
+  max_concurrent_uploads: ${MAX_CONCURRENT_UPLOADS:-5}
+  
+  rate_limit:
+    enabled: true
+    requests_per_minute: 60
+    uploads_per_hour: 20
+  
+  cors:
+    enabled: ${CORS_ENABLED:-false}
+    origins: ${CORS_ORIGINS:-*}
+    methods: [GET, POST, DELETE]
+    allow_headers: [Content-Type, Authorization]
+
+# ============================================================================
+# ANDROID/TERMUX INTEGRATION
+# ============================================================================
+android:
+  enable_termux_integration: ${TERMUX_INTEGRATION:-true}
+  output_path: ${ANDROID_OUTPUT:-/storage/emulated/0/Documents/DroidMate}
+  use_media_scanner: true
+  media_scanner_binary: termux-media-scan
+  request_storage_permission: true
+  
+  notifications:
+    enabled: true
+    notify_on_completion: true
+    notify_on_failure: true
+    notification_binary: termux-notification
+
+# ============================================================================
+# LOGGING & MONITORING
+# ============================================================================
+logging:
+  level: ${LOG_LEVEL:-INFO}
+  format: "%(asctime)s | %(levelname)-8s | %(name)s | %(funcName)s:%(lineno)d | %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+  
+  file:
+    enabled: true
+    path: ${LOG_PATH:-logs/droidmate.log}
+    max_bytes: 10485760
+    backup_count: 5
+    
+  console:
+    enabled: true
+    colorize: ${LOG_COLOR:-true}
+  
+  suppress_libraries:
+    werkzeug: WARNING
+    urllib3: WARNING
+    PIL: WARNING
+
+# ============================================================================
+# API CONFIGURATION
+# ============================================================================
+api:
+  version: v1
+  prefix: /api/v1
+  default_response_format: json
+  
+  pagination:
+    default_limit: 50
+    max_limit: 200
+  
+  docs:
+    enabled: ${API_DOCS_ENABLED:-true}
+    swagger_ui: true
+    redoc: true
+
+# ============================================================================
+# FRONTEND CONFIGURATION
+# ============================================================================
+frontend:
+  template_engine: jinja2
+  static_folder: static
+  static_url_path: /static
+  
+  cdn:
+    bootstrap: https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css
+    bootstrap_js: https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js
+    alpinejs: https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js
+    sortablejs: https://cdn.jsdelivr.net/npm/sortablejs@1.15.1/Sortable.min.js
+  
+  theme: light
+  items_per_page: 24
+  thumbnail_size: 200
+  
+  progress:
+    update_method: sse
+    polling_interval_ms: 1000
+
+# ============================================================================
+# FEATURE FLAGS
+# ============================================================================
+features:
+  video_trim: true
+  video_join: true
+  video_compress: true
+  video_crop: true
+  video_resize: true
+  image_crop: true
+  image_resize: true
+  image_convert: true
+  document_convert: true
+  pdf_extract: true
+  youtube_download: true
+  batch_processing: true
+  queue_management: true
+  file_preview: true
+  metadata_editing: true
+
+# ============================================================================
+# PERFORMANCE & OPTIMIZATION
+# ============================================================================
+performance:
+  cache:
+    enabled: true
+    backend: simple
+    default_timeout: 300
+    
+  compress_responses: true
+  compression_level: 6
+  lazy_load_thumbnails: true
+  max_memory_percent: 80
+  max_cpu_percent: 90
+
+# ============================================================================
+# DOCKER CONFIGURATION
+# ============================================================================
+docker:
+  enabled: ${DOCKER_ENABLED:-false}
+  
+  container:
+    user: droidmate
+    work_dir: /app
+    
+  volumes:
+    files: /app/files
+    config: /app/config
+    logs: /app/logs
+  
+  healthcheck:
+    enabled: true
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 40s
+
+# ============================================================================
+# DEVELOPMENT SETTINGS
+# ============================================================================
+development:
+  auto_reload: ${DEV_RELOAD:-true}
+  debug_toolbar: ${DEV_TOOLBAR:-false}
+  generate_sample_data: false
+  skip_file_validation: false
+  skip_size_validation: false
+
+# ============================================================================
+# MIGRATION PATHS
+# ============================================================================
+migration:
+  current:
+    storage: uuid_metadata
+    task_queue: threading
+    deployment: termux
+  
+  next:
+    task_queue: celery
+    deployment: docker
+    
+  flags:
+    ready_for_celery: false
+    ready_for_docker: false
+    ready_for_redis: false

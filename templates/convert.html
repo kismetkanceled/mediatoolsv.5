@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Convert - DroidMate Web{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-white">Convert</h1>
+        <p class="text-gray-400 mt-2">Convert pictures and documents to different formats</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-700">
+        <nav class="flex space-x-8">
+            <button onclick="showTab('pictures')" id="tab-pictures" class="tab-btn py-4 px-1 border-b-2 border-primary text-primary font-medium">
+                Pictures
+            </button>
+            <button onclick="showTab('documents')" id="tab-documents" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                Documents
+            </button>
+            <button onclick="showTab('pdf')" id="tab-pdf" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                PDF to PNG
+            </button>
+        </nav>
+    </div>
+
+    <!-- Picture Conversion -->
+    <div id="panel-pictures" class="tab-panel">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Convert Pictures</h2>
+            <form hx-post="/convert/picture" hx-target="#picture-result" hx-indicator="#picture-spinner" hx-encoding="multipart/form-data">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Images</label>
+                    <div class="bg-gray-900 rounded-lg p-4">
+                        <input type="file" name="files" multiple accept="image/*" class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-indigo-600 file:cursor-pointer cursor-pointer">
+                        <p class="text-xs text-gray-500 mt-2">Or use <a href="content://media/external/images/media" class="text-primary hover:text-indigo-400">Media Picker</a></p>
+                    </div>
+                </div>
+
+                <!-- Target Format -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Target Format</label>
+                    <div class="grid grid-cols-5 gap-3">
+                        {% for fmt, info in picture_formats.items() %}
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="format" value="{{ fmt }}" class="sr-only peer" {% if loop.first %}checked{% endif %}>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">{{ fmt | upper }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Quality (for lossy formats) -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Quality (for JPG/WEBP)</label>
+                    <select name="quality" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none">
+                        <option value="95">High (95)</option>
+                        <option value="90" selected>Good (90)</option>
+                        <option value="80">Medium (80)</option>
+                        <option value="70">Low (70)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="picture-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Convert
+                </button>
+            </form>
+            <div id="picture-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Document Conversion -->
+    <div id="panel-documents" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Convert Documents</h2>
+            <form hx-post="/convert/document" hx-target="#document-result" hx-indicator="#document-spinner" hx-encoding="multipart/form-data">
+                <!-- Source Format -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Source Format</label>
+                    <select name="source_format" id="source-format" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none">
+                        <option value="md">Markdown (.md)</option>
+                        <option value="docx">Word (.docx)</option>
+                    </select>
+                </div>
+
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Documents</label>
+                    <div class="bg-gray-900 rounded-lg p-4">
+                        <input type="file" name="files" multiple accept=".md,.docx,.doc,.txt,.html" class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-indigo-600 file:cursor-pointer cursor-pointer">
+                        <p class="text-xs text-gray-500 mt-2">Or use <a href="content://com.android.externalstorage.documents/document" class="text-primary hover:text-indigo-400">Media Picker</a></p>
+                    </div>
+                </div>
+
+                <!-- Target Format -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Target Format</label>
+                    <select name="target_format" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none">
+                        <option value="pdf">PDF</option>
+                        <option value="docx">DOCX</option>
+                        <option value="html">HTML</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="document-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Convert
+                </button>
+            </form>
+            <div id="document-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- PDF to PNG -->
+    <div id="panel-pdf" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">PDF to PNG</h2>
+            <p class="text-gray-400 mb-4">Convert each page of a PDF to a PNG image</p>
+            <form hx-post="/convert/pdf-to-png" hx-target="#pdf-result" hx-indicator="#pdf-spinner" hx-encoding="multipart/form-data">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select PDF Files</label>
+                    <div class="bg-gray-900 rounded-lg p-4">
+                        <input type="file" name="files" multiple accept=".pdf,application/pdf" class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-indigo-600 file:cursor-pointer cursor-pointer">
+                        <p class="text-xs text-gray-500 mt-2">Or use <a href="content://com.android.externalstorage.documents/document" class="text-primary hover:text-indigo-400">Media Picker</a></p>
+                    </div>
+                </div>
+
+                <!-- DPI -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Resolution (DPI)</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="dpi" value="150" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">150 DPI (Fast)</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="dpi" value="300" class="sr-only peer" checked>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">300 DPI (Standard)</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="dpi" value="600" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">600 DPI (High)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="pdf-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Convert
+                </button>
+            </form>
+            <div id="pdf-result" class="mt-6"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(tabName) {
+        // Hide all panels
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        // Reset all tabs
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('border-primary', 'text-primary');
+            b.classList.add('border-transparent', 'text-gray-400');
+        });
+
+        // Show selected panel
+        document.getElementById('panel-' + tabName).classList.remove('hidden');
+        // Highlight selected tab
+        const tab = document.getElementById('tab-' + tabName);
+        tab.classList.add('border-primary', 'text-primary');
+        tab.classList.remove('border-transparent', 'text-gray-400');
+    }
+</script>
+{% endblock %}

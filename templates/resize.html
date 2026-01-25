@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Resize - DroidMate Web{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-white">Resize</h1>
+        <p class="text-gray-400 mt-2">Resize pictures and videos to different dimensions</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-700">
+        <nav class="flex space-x-8">
+            <button onclick="showTab('pictures')" id="tab-pictures" class="tab-btn py-4 px-1 border-b-2 border-primary text-primary font-medium">
+                Pictures
+            </button>
+            <button onclick="showTab('videos')" id="tab-videos" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                Videos
+            </button>
+        </nav>
+    </div>
+
+    <!-- Picture Resize -->
+    <div id="panel-pictures" class="tab-panel">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Resize Pictures</h2>
+            <form hx-post="/resize/picture" hx-target="#picture-result" hx-indicator="#picture-spinner">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Images</label>
+                    <div id="picture-files" hx-get="/files?type=image&selectable=true" hx-trigger="load" class="max-h-64 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                        <p class="text-gray-400">Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Resize Mode -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Resize Mode</label>
+                    <select name="mode" id="picture-mode" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none" onchange="updatePictureOptions()">
+                        <option value="percent">Percentage</option>
+                        <option value="width">Fixed Width</option>
+                        <option value="custom">Custom Dimensions</option>
+                    </select>
+                </div>
+
+                <!-- Percentage Options -->
+                <div id="picture-percent-options" class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Scale Percentage</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="percent" value="0.75" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">75%</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="percent" value="0.50" class="sr-only peer" checked>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">50%</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="percent" value="0.25" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">25%</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Width Options -->
+                <div id="picture-width-options" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Target Width</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="width" value="1920" class="sr-only peer" checked>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">1920px</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="width" value="1280" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">1280px</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="width" value="640" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">640px</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Custom Dimensions -->
+                <div id="picture-custom-options" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Custom Dimensions</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm text-gray-400">Width (-1 for auto)</label>
+                            <input type="number" name="custom_width" value="-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-400">Height (-1 for auto)</label>
+                            <input type="number" name="custom_height" value="-1" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="picture-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Resize
+                </button>
+            </form>
+            <div id="picture-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Video Resize -->
+    <div id="panel-videos" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Resize Videos</h2>
+            <form hx-post="/resize/video" hx-target="#video-result" hx-indicator="#video-spinner">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Videos</label>
+                    <div id="video-files" hx-get="/files?type=video&selectable=true" hx-trigger="revealed" class="max-h-64 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                        <p class="text-gray-400">Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Target Height -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Target Resolution</label>
+                    <div class="grid grid-cols-5 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="height" value="1080" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">1080p</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="height" value="720" class="sr-only peer" checked>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">720p</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="height" value="480" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">480p</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="height" value="360" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">360p</span>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="height" value="50percent" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">50%</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Codec -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Video Codec</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="codec" value="h264" class="sr-only peer" checked>
+                            <div class="text-center">
+                                <span class="peer-checked:text-primary text-gray-400 font-medium">H.264</span>
+                                <p class="text-xs text-gray-500">Compatible</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="codec" value="h265" class="sr-only peer">
+                            <div class="text-center">
+                                <span class="peer-checked:text-primary text-gray-400 font-medium">H.265/HEVC</span>
+                                <p class="text-xs text-gray-500">Smaller file</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="video-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Resize
+                </button>
+            </form>
+            <div id="video-result" class="mt-6"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('border-primary', 'text-primary');
+            b.classList.add('border-transparent', 'text-gray-400');
+        });
+
+        document.getElementById('panel-' + tabName).classList.remove('hidden');
+        const tab = document.getElementById('tab-' + tabName);
+        tab.classList.add('border-primary', 'text-primary');
+        tab.classList.remove('border-transparent', 'text-gray-400');
+
+        // HTMX 'revealed' trigger will automatically load file lists when panel becomes visible
+    }
+
+    function updatePictureOptions() {
+        const mode = document.getElementById('picture-mode').value;
+        document.getElementById('picture-percent-options').classList.add('hidden');
+        document.getElementById('picture-width-options').classList.add('hidden');
+        document.getElementById('picture-custom-options').classList.add('hidden');
+
+        if (mode === 'percent') {
+            document.getElementById('picture-percent-options').classList.remove('hidden');
+        } else if (mode === 'width') {
+            document.getElementById('picture-width-options').classList.remove('hidden');
+        } else if (mode === 'custom') {
+            document.getElementById('picture-custom-options').classList.remove('hidden');
+        }
+    }
+</script>
+{% endblock %}

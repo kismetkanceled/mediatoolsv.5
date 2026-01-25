@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Recipes - InstantImpact{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="text-center">
+        <h1 class="text-4xl font-bold text-white">Content Creator Recipes</h1>
+        <p class="text-gray-400 mt-2 text-lg">AI-powered media processing tools for professional content creation</p>
+    </div>
+
+    <!-- Video Recipes -->
+    <div>
+        <h2 class="text-2xl font-semibold text-white mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            Video Recipes
+        </h2>
+        <div class="grid md:grid-cols-3 gap-4">
+            <!-- Download -->
+            <a href="{{ url_for('download') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Download</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Download</h3>
+                <p class="text-gray-400 text-sm mt-2">Download videos from YouTube, TikTok, and other platforms</p>
+            </a>
+
+            <!-- Trim -->
+            <a href="{{ url_for('trim') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Cut</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Trim</h3>
+                <p class="text-gray-400 text-sm mt-2">Cut video by start and end time</p>
+            </a>
+
+            <!-- Crop -->
+            <a href="{{ url_for('crop') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Crop</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Interactive Crop</h3>
+                <p class="text-gray-400 text-sm mt-2">Visually crop videos with aspect ratio presets for social platforms</p>
+            </a>
+
+            <!-- Compress -->
+            <a href="{{ url_for('compress') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Compress</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Compress</h3>
+                <p class="text-gray-400 text-sm mt-2">Reduce file size while maintaining quality</p>
+            </a>
+
+            <!-- Resize -->
+            <a href="{{ url_for('resize') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Resize</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Resize</h3>
+                <p class="text-gray-400 text-sm mt-2">Change resolution (1080p, 720p, 480p, etc.)</p>
+            </a>
+
+            <!-- Join -->
+            <a href="{{ url_for('join') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Merge</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Join</h3>
+                <p class="text-gray-400 text-sm mt-2">Merge multiple videos into one</p>
+            </a>
+
+            <!-- Convert -->
+            <a href="{{ url_for('convert') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-primary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Convert</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-primary">Video Convert</h3>
+                <p class="text-gray-400 text-sm mt-2">Convert between MP4, WebM, MKV, AVI formats</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Image Recipes -->
+    <div>
+        <h2 class="text-2xl font-semibold text-white mb-4 flex items-center gap-2">
+            <svg class="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            Image Recipes
+        </h2>
+        <div class="grid md:grid-cols-3 gap-4">
+            <!-- Crop Image -->
+            <a href="{{ url_for('crop') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-secondary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Crop</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-secondary">Image Crop</h3>
+                <p class="text-gray-400 text-sm mt-2">Visual crop with aspect ratio presets</p>
+            </a>
+
+            <!-- Resize Image -->
+            <a href="{{ url_for('resize') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-secondary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Resize</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-secondary">Image Resize</h3>
+                <p class="text-gray-400 text-sm mt-2">Scale images by percentage</p>
+            </a>
+
+            <!-- Convert Image -->
+            <a href="{{ url_for('convert') }}" class="bg-gray-800 border border-gray-700 rounded-lg p-6 hover:border-secondary hover:bg-gray-750 transition-all group">
+                <div class="text-3xl mb-3">Convert</div>
+                <h3 class="text-lg font-semibold text-white group-hover:text-secondary">Image Convert</h3>
+                <p class="text-gray-400 text-sm mt-2">Convert between JPG, PNG, WebP, GIF formats</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Pro Tips -->
+    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-3">Pro Tips for Content Creators</h3>
+        <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-400">
+            <div>
+                <strong class="text-white">Social Media Formats:</strong>
+                <ul class="mt-2 space-y-1">
+                    <li>Instagram Feed: 1:1 (Square) or 4:5 (Portrait)</li>
+                    <li>Instagram Stories/Reels: 9:16 (Vertical)</li>
+                    <li>TikTok: 9:16 (Vertical)</li>
+                    <li>YouTube: 16:9 (Landscape)</li>
+                    <li>Twitter/X: 16:9 or 1:1</li>
+                </ul>
+            </div>
+            <div>
+                <strong class="text-white">Compression Tips:</strong>
+                <ul class="mt-2 space-y-1">
+                    <li>Use "Balanced" for most uploads</li>
+                    <li>Use "Compact" for faster uploads on slow connections</li>
+                    <li>Convert to WebP for smaller image files</li>
+                    <li>Trim unused portions before compressing</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

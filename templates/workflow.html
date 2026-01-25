@@ -1,0 +1,1134 @@
+{% extends "base_modern.html" %}
+{% block title %}GenieHelper - Media Workflow{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="workflowApp()">
+
+    <!-- Step Indicator -->
+    <div class="flex items-center justify-center mb-12">
+        <div class="flex items-center gap-4">
+            <!-- Step 1 -->
+            <div class="flex items-center gap-3">
+                <div :class="step >= 1 ? 'step-active' : 'bg-slate-700'"
+                     class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold transition-all">
+                    <span x-show="step === 1">1</span>
+                    <svg x-show="step > 1" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <span :class="step >= 1 ? 'text-white' : 'text-slate-500'" class="font-medium hidden sm:block">Source</span>
+            </div>
+
+            <div :class="step >= 2 ? 'step-line active' : 'step-line'" class="w-16 sm:w-24 h-0.5"></div>
+
+            <!-- Step 2 -->
+            <div class="flex items-center gap-3">
+                <div :class="step >= 2 ? 'step-active' : 'bg-slate-700'"
+                     class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold transition-all">
+                    <span x-show="step <= 2">2</span>
+                    <svg x-show="step > 2" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <span :class="step >= 2 ? 'text-white' : 'text-slate-500'" class="font-medium hidden sm:block">Actions</span>
+            </div>
+
+            <div :class="step >= 3 ? 'step-line active' : 'step-line'" class="w-16 sm:w-24 h-0.5"></div>
+
+            <!-- Step 3 -->
+            <div class="flex items-center gap-3">
+                <div :class="step >= 3 ? 'step-active' : 'bg-slate-700'"
+                     class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold transition-all">
+                    3
+                </div>
+                <span :class="step >= 3 ? 'text-white' : 'text-slate-500'" class="font-medium hidden sm:block">Process</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1: Source Selection -->
+    <div x-show="step === 1" x-transition:enter="animate-fade-up" class="space-y-6">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Start Your Workflow</h1>
+            <p class="text-slate-400 text-lg">Download from URL or upload your own media file</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <!-- Download Option -->
+            <div @click="sourceType = 'download'"
+                 :class="sourceType === 'download' ? 'border-primary-500 bg-primary-500/10' : 'border-slate-700 hover:border-slate-600'"
+                 class="glass rounded-2xl p-6 border-2 cursor-pointer transition-all action-card">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-primary-500/20 to-primary-600/20 flex items-center justify-center">
+                        <svg class="w-7 h-7 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-white">Download</h3>
+                        <p class="text-slate-400 text-sm">From YouTube, TikTok, etc.</p>
+                    </div>
+                </div>
+
+                <div x-show="sourceType === 'download'" x-transition @click.stop class="mt-4 space-y-4">
+                    <input type="url" x-model="downloadUrl"
+                           placeholder="Paste video URL here..."
+                           class="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
+                    <div class="flex gap-2">
+                        <button @click="pasteUrl()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm transition-colors">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                            Paste
+                        </button>
+                        <button @click="fetchVideoInfo()"
+                                :disabled="!downloadUrl || fetchingInfo"
+                                class="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-slate-700 disabled:text-slate-500 rounded-lg text-sm font-medium transition-colors">
+                            <span x-show="!fetchingInfo">Get Video Info</span>
+                            <span x-show="fetchingInfo" class="flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                Fetching...
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- Auth Required Notice -->
+                    <div x-show="authRequired && !videoInfo" x-transition class="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                        <div class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-amber-300" x-text="'Authentication Required for ' + authSiteName"></h4>
+                                <p class="text-sm text-amber-200/70 mt-1">This content requires login credentials or browser cookies to access.</p>
+
+                                <!-- Auth Method Tabs -->
+                                <div class="flex gap-2 mt-3 mb-3">
+                                    <button @click="authMethod = 'login'"
+                                            x-show="authSupportsLogin"
+                                            :class="authMethod === 'login' ? 'bg-amber-500 text-black' : 'bg-slate-700 text-white'"
+                                            class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                                        Username/Password
+                                    </button>
+                                    <button @click="authMethod = 'cookies'"
+                                            x-show="authSupportsCookies"
+                                            :class="authMethod === 'cookies' ? 'bg-amber-500 text-black' : 'bg-slate-700 text-white'"
+                                            class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                                        Browser Cookies
+                                    </button>
+                                </div>
+
+                                <!-- Login Form -->
+                                <div x-show="authMethod === 'login'" class="space-y-3">
+                                    <input type="text" x-model="authUsername" placeholder="Username or Email"
+                                           class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white text-sm focus:border-amber-500 focus:outline-none">
+                                    <input type="password" x-model="authPassword" placeholder="Password"
+                                           class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white text-sm focus:border-amber-500 focus:outline-none">
+                                </div>
+
+                                <!-- Cookies Form -->
+                                <div x-show="authMethod === 'cookies'" class="space-y-2">
+                                    <p class="text-xs text-slate-400">Export cookies from your browser using an extension like "Get cookies.txt"</p>
+                                    <textarea x-model="authCookies" placeholder="Paste Netscape format cookies here..."
+                                              rows="4" class="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white text-sm font-mono focus:border-amber-500 focus:outline-none"></textarea>
+                                </div>
+
+                                <button @click="fetchVideoInfo()"
+                                        :disabled="fetchingInfo || (!authUsername && !authCookies)"
+                                        class="mt-3 px-4 py-2 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-600 text-black disabled:text-slate-400 rounded-lg text-sm font-medium transition-colors">
+                                    <span x-show="!fetchingInfo">Retry with Credentials</span>
+                                    <span x-show="fetchingInfo">Trying...</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Video Preview -->
+                    <div x-show="videoInfo" x-transition class="p-4 bg-slate-800/50 rounded-xl">
+                        <div class="flex gap-4">
+                            <img :src="videoInfo?.thumbnail" class="w-32 h-20 object-cover rounded-lg" alt="Thumbnail">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-medium text-white truncate" x-text="videoInfo?.title"></h4>
+                                <p class="text-sm text-slate-400" x-text="videoInfo?.uploader"></p>
+                                <div class="flex items-center gap-3 mt-1">
+                                    <span class="text-sm text-slate-500" x-text="videoInfo?.duration"></span>
+                                    <span x-show="videoInfo?.site_name" class="px-2 py-0.5 bg-slate-700 rounded text-xs text-slate-300" x-text="videoInfo?.site_name"></span>
+                                </div>
+                                <!-- Format selector -->
+                                <div x-show="videoInfo?.formats?.length > 0" class="mt-2">
+                                    <select x-model="selectedFormat" class="px-2 py-1 bg-slate-700 border border-slate-600 rounded text-xs text-white">
+                                        <option value="">Best Quality (Auto)</option>
+                                        <template x-for="fmt in videoInfo?.formats || []" :key="fmt.format_id">
+                                            <option :value="fmt.format_id" x-text="fmt.height + 'p ' + fmt.ext"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Option -->
+            <div @click="sourceType = 'upload'"
+                 :class="sourceType === 'upload' ? 'border-primary-500 bg-primary-500/10' : 'border-slate-700 hover:border-slate-600'"
+                 class="glass rounded-2xl p-6 border-2 cursor-pointer transition-all action-card">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/20 flex items-center justify-center">
+                        <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-white">Upload</h3>
+                        <p class="text-slate-400 text-sm">From your device</p>
+                    </div>
+                </div>
+
+                <div x-show="sourceType === 'upload'" x-transition @click.stop class="mt-4">
+                    <div class="drop-zone border-2 border-dashed border-slate-600 rounded-xl p-8 text-center transition-all"
+                         :class="isDragging ? 'drag-over' : ''"
+                         @dragover.prevent="isDragging = true"
+                         @dragleave.prevent="isDragging = false"
+                         @drop.prevent="handleDrop($event)">
+                        <input type="file" id="file-input" class="hidden"
+                               accept="video/*,image/*,.pdf,.docx,.doc"
+                               @change="handleFileSelect($event)">
+                        <label for="file-input" class="cursor-pointer">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-800 flex items-center justify-center">
+                                <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                            </div>
+                            <p class="text-white font-medium mb-1">Drop files here or click to browse</p>
+                            <p class="text-slate-500 text-sm">Video, Image, PDF, Documents</p>
+                        </label>
+                    </div>
+
+                    <!-- File Preview -->
+                    <div x-show="uploadedFile" x-transition class="mt-4 p-4 bg-slate-800/50 rounded-xl">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-lg bg-slate-700 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-medium text-white truncate" x-text="uploadedFile?.name"></p>
+                                <p class="text-sm text-slate-400" x-text="formatFileSize(uploadedFile?.size)"></p>
+                            </div>
+                            <button @click="uploadedFile = null" class="p-2 text-slate-500 hover:text-red-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Continue Button -->
+        <div class="flex justify-center mt-8">
+            <button @click="goToStep2()"
+                    :disabled="!canProceedToStep2"
+                    class="px-8 py-3 bg-primary-600 hover:bg-primary-500 disabled:bg-slate-700 disabled:text-slate-500 rounded-xl font-semibold transition-all glow-blue-sm hover:glow-blue disabled:shadow-none">
+                Continue to Actions
+                <svg class="w-5 h-5 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 2: Action Selection -->
+    <div x-show="step === 2" x-transition:enter="animate-fade-up" class="space-y-6">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Choose Your Actions</h1>
+            <p class="text-slate-400 text-lg">Select one or more actions to apply (they'll run in order)</p>
+        </div>
+
+        <!-- Source Preview -->
+        <div class="max-w-2xl mx-auto mb-8 p-4 glass rounded-xl flex items-center gap-4">
+            <div class="w-16 h-16 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <img x-show="videoInfo?.thumbnail" :src="videoInfo?.thumbnail" class="w-full h-full object-cover">
+                <svg x-show="!videoInfo?.thumbnail" class="w-8 h-8 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="font-medium text-white truncate" x-text="getSourceName()"></p>
+                <p class="text-sm text-slate-400" x-text="sourceType === 'download' ? 'From URL' : 'Uploaded file'"></p>
+            </div>
+            <button @click="step = 1" class="px-3 py-1.5 text-sm text-slate-400 hover:text-white bg-slate-800 rounded-lg">
+                Change
+            </button>
+        </div>
+
+        <!-- Action Cards Grid -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
+            <template x-for="action in availableActions" :key="action.id">
+                <div @click="toggleAction(action.id)"
+                     :class="selectedActions.includes(action.id) ? 'border-primary-500 bg-primary-500/10' : 'border-slate-700/50 hover:border-slate-600'"
+                     class="glass rounded-xl p-5 border-2 cursor-pointer transition-all action-card relative">
+
+                    <!-- Selection Badge -->
+                    <div x-show="selectedActions.includes(action.id)"
+                         class="absolute top-3 right-3 w-6 h-6 rounded-full bg-primary-500 flex items-center justify-center text-white text-xs font-bold"
+                         x-text="selectedActions.indexOf(action.id) + 1">
+                    </div>
+
+                    <div class="flex items-start gap-4">
+                        <div :class="action.color" class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-html="action.icon"></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-white" x-text="action.name"></h3>
+                            <p class="text-sm text-slate-400 mt-1" x-text="action.description"></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Selected Actions Pipeline -->
+        <div x-show="selectedActions.length > 0" x-transition class="max-w-4xl mx-auto mt-8">
+            <div class="p-4 glass rounded-xl">
+                <h4 class="text-sm font-medium text-slate-400 mb-3">Action Pipeline:</h4>
+                <div class="flex flex-wrap items-center gap-2">
+                    <template x-for="(actionId, index) in selectedActions" :key="actionId">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1.5 bg-primary-600/20 text-primary-300 rounded-lg text-sm font-medium"
+                                  x-text="getActionName(actionId)"></span>
+                            <svg x-show="index < selectedActions.length - 1" class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-center gap-4 mt-8">
+            <button @click="step = 1" class="px-6 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl font-medium transition-colors">
+                <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
+                </svg>
+                Back
+            </button>
+            <button @click="goToStep3()"
+                    :disabled="selectedActions.length === 0"
+                    class="px-8 py-3 bg-primary-600 hover:bg-primary-500 disabled:bg-slate-700 disabled:text-slate-500 rounded-xl font-semibold transition-all glow-blue-sm hover:glow-blue disabled:shadow-none">
+                Configure & Process
+                <svg class="w-5 h-5 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 3: Configuration & Processing -->
+    <div x-show="step === 3" x-transition:enter="animate-fade-up" class="space-y-6">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Configure & Process</h1>
+            <p class="text-slate-400 text-lg">Fine-tune your settings and start processing</p>
+        </div>
+
+        <!-- Configuration Panels -->
+        <div class="max-w-3xl mx-auto space-y-4">
+            <template x-for="(actionId, index) in selectedActions" :key="actionId">
+                <div class="glass rounded-xl overflow-hidden">
+                    <div class="p-4 bg-slate-800/50 border-b border-slate-700/50 flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-primary-600 flex items-center justify-center text-white text-sm font-bold"
+                              x-text="index + 1"></span>
+                        <h3 class="font-semibold text-white" x-text="getActionName(actionId)"></h3>
+                    </div>
+                    <div class="p-5">
+                        <!-- Dynamic config based on action type -->
+                        <div x-show="actionId === 'compress'" class="space-y-4">
+                            <label class="block">
+                                <span class="text-sm text-slate-400 mb-2 block">Compression Level</span>
+                                <select x-model="actionConfigs.compress.preset" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                                    <option value="balanced">Balanced (Good quality, moderate size)</option>
+                                    <option value="compact">Compact (Smaller file, some quality loss)</option>
+                                    <option value="extreme">Extreme (Smallest file)</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div x-show="actionId === 'resize'" class="space-y-4">
+                            <label class="block">
+                                <span class="text-sm text-slate-400 mb-2 block">Target Resolution</span>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <template x-for="res in ['2160', '1080', '720', '480']" :key="res">
+                                        <button @click="actionConfigs.resize.height = res"
+                                                :class="actionConfigs.resize.height === res ? 'bg-primary-600 border-primary-500' : 'bg-slate-800 border-slate-600 hover:border-slate-500'"
+                                                class="px-3 py-2 border rounded-lg text-sm font-medium transition-colors"
+                                                x-text="res + 'p'">
+                                        </button>
+                                    </template>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div x-show="actionId === 'trim'" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <label class="block">
+                                    <span class="text-sm text-slate-400 mb-2 block">Start Time</span>
+                                    <input type="text" x-model="actionConfigs.trim.start" placeholder="00:00:00"
+                                           class="w-full px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm text-slate-400 mb-2 block">End Time</span>
+                                    <input type="text" x-model="actionConfigs.trim.end" placeholder="00:01:00"
+                                           class="w-full px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div x-show="actionId === 'crop'" class="space-y-4" x-init="$watch('step', val => { if(val === 3 && selectedActions.includes('crop')) loadCropPreview() })">
+                            <!-- Aspect Ratio Presets -->
+                            <div>
+                                <span class="text-sm text-slate-400 mb-2 block">Aspect Ratio Preset</span>
+                                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                                    <template x-for="ratio in ['16:9', '9:16', '1:1', '4:3', '4:5', 'Custom']" :key="ratio">
+                                        <button @click="setCropRatio(ratio)"
+                                                :class="actionConfigs.crop.ratio === ratio ? 'bg-primary-600 border-primary-500' : 'bg-slate-800 border-slate-600 hover:border-slate-500'"
+                                                class="px-3 py-2 border rounded-lg text-sm font-medium transition-colors"
+                                                x-text="ratio">
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Crop Preview -->
+                            <div class="mt-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm text-slate-400">Drag to adjust crop area</span>
+                                    <span class="text-xs text-slate-500" x-text="'Output: ' + actionConfigs.crop.width + 'x' + actionConfigs.crop.height"></span>
+                                </div>
+
+                                <!-- Loading state -->
+                                <div x-show="cropLoading" class="flex items-center justify-center h-48 bg-slate-800 rounded-xl">
+                                    <svg class="w-8 h-8 text-primary-400 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                    </svg>
+                                </div>
+
+                                <!-- Crop Canvas -->
+                                <div x-show="!cropLoading && cropImageLoaded"
+                                     id="crop-container"
+                                     class="relative inline-block bg-slate-900 rounded-xl overflow-hidden select-none"
+                                     style="max-width: 100%;">
+
+                                    <!-- Source Image -->
+                                    <img id="crop-image"
+                                         :src="cropImageSrc"
+                                         @load="onCropImageLoad()"
+                                         class="max-w-full h-auto block"
+                                         style="max-height: 400px;"
+                                         draggable="false">
+
+                                    <!-- Darkened overlay -->
+                                    <div class="absolute inset-0 bg-black/60 pointer-events-none" id="crop-overlay"></div>
+
+                                    <!-- Crop Box -->
+                                    <div id="crop-box"
+                                         class="absolute border-2 border-primary-400 bg-transparent cursor-move"
+                                         style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.6);"
+                                         @mousedown="startCropDrag($event)"
+                                         @touchstart.prevent="startCropDrag($event)">
+
+                                        <!-- Grid lines -->
+                                        <div class="absolute inset-0 pointer-events-none">
+                                            <div class="absolute left-1/3 top-0 bottom-0 w-px bg-white/30"></div>
+                                            <div class="absolute left-2/3 top-0 bottom-0 w-px bg-white/30"></div>
+                                            <div class="absolute top-1/3 left-0 right-0 h-px bg-white/30"></div>
+                                            <div class="absolute top-2/3 left-0 right-0 h-px bg-white/30"></div>
+                                        </div>
+
+                                        <!-- Corner handles -->
+                                        <div class="crop-handle absolute -top-2 -left-2 w-4 h-4 bg-white rounded-full cursor-nw-resize" data-handle="nw"></div>
+                                        <div class="crop-handle absolute -top-2 -right-2 w-4 h-4 bg-white rounded-full cursor-ne-resize" data-handle="ne"></div>
+                                        <div class="crop-handle absolute -bottom-2 -left-2 w-4 h-4 bg-white rounded-full cursor-sw-resize" data-handle="sw"></div>
+                                        <div class="crop-handle absolute -bottom-2 -right-2 w-4 h-4 bg-white rounded-full cursor-se-resize" data-handle="se"></div>
+
+                                        <!-- Edge handles -->
+                                        <div class="crop-handle absolute -top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white rounded-full cursor-n-resize" data-handle="n"></div>
+                                        <div class="crop-handle absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-white rounded-full cursor-s-resize" data-handle="s"></div>
+                                        <div class="crop-handle absolute top-1/2 -left-2 -translate-y-1/2 w-4 h-4 bg-white rounded-full cursor-w-resize" data-handle="w"></div>
+                                        <div class="crop-handle absolute top-1/2 -right-2 -translate-y-1/2 w-4 h-4 bg-white rounded-full cursor-e-resize" data-handle="e"></div>
+                                    </div>
+                                </div>
+
+                                <!-- No preview message -->
+                                <div x-show="!cropLoading && !cropImageLoaded" class="flex flex-col items-center justify-center h-48 bg-slate-800 rounded-xl text-slate-500">
+                                    <svg class="w-12 h-12 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    <p>Preview will load when source is ready</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div x-show="actionId === 'split'" class="space-y-4">
+                            <label class="block">
+                                <span class="text-sm text-slate-400 mb-2 block">Split Into Parts</span>
+                                <div class="flex items-center gap-4">
+                                    <input type="range" x-model="actionConfigs.split.parts" min="2" max="10"
+                                           class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                                    <span class="w-12 text-center text-white font-semibold" x-text="actionConfigs.split.parts + ' parts'"></span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div x-show="actionId === 'convert'" class="space-y-4">
+                            <label class="block">
+                                <span class="text-sm text-slate-400 mb-2 block">Output Format</span>
+
+                                <!-- Video formats (for video sources) -->
+                                <select x-show="!isImageSource()" x-model="actionConfigs.convert.format" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                                    <option value="mp4">MP4 (Most Compatible)</option>
+                                    <option value="webm">WebM (Web Optimized)</option>
+                                    <option value="mkv">MKV (Container)</option>
+                                    <option value="mov">MOV (Apple)</option>
+                                    <option value="gif">GIF (Animated)</option>
+                                </select>
+
+                                <!-- Image formats (for image sources) -->
+                                <select x-show="isImageSource()" x-model="actionConfigs.convert.format" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-600 rounded-lg text-white focus:border-primary-500 focus:outline-none">
+                                    <option value="jpg">JPG (Photos, smaller size)</option>
+                                    <option value="png">PNG (Lossless, transparency)</option>
+                                    <option value="webp">WebP (Modern, smaller size)</option>
+                                    <option value="gif">GIF (Simple graphics)</option>
+                                    <option value="bmp">BMP (Uncompressed)</option>
+                                    <option value="tiff">TIFF (Print quality)</option>
+                                </select>
+                            </label>
+
+                            <!-- Quality slider for images -->
+                            <div x-show="isImageSource()" class="space-y-2">
+                                <label class="block">
+                                    <span class="text-sm text-slate-400 mb-2 block">Quality</span>
+                                    <div class="flex items-center gap-4">
+                                        <input type="range" x-model="actionConfigs.convert.quality" min="10" max="100" step="5"
+                                               class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                                        <span class="w-12 text-center text-white font-semibold" x-text="actionConfigs.convert.quality + '%'"></span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Process Button -->
+        <div class="flex justify-center gap-4 mt-8">
+            <button @click="step = 2" class="px-6 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl font-medium transition-colors">
+                <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
+                </svg>
+                Back
+            </button>
+            <button @click="startProcessing()"
+                    :disabled="processing"
+                    class="px-10 py-3 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 disabled:from-slate-700 disabled:to-slate-700 rounded-xl font-semibold transition-all glow-blue hover:glow-blue disabled:shadow-none">
+                <span x-show="!processing">
+                    <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Start Processing
+                </span>
+                <span x-show="processing" class="flex items-center gap-2">
+                    <svg class="w-5 h-5 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Processing...
+                </span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Processing Modal -->
+    <div x-show="showProcessingModal" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+        <div class="glass rounded-2xl p-8 max-w-lg w-full shadow-2xl" @click.outside="showProcessingModal = false">
+            <div class="text-center mb-6">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-primary-500/20 flex items-center justify-center">
+                    <svg x-show="!processingComplete" class="w-10 h-10 text-primary-400 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <svg x-show="processingComplete" class="w-10 h-10 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-white" x-text="processingComplete ? 'Complete!' : 'Processing'"></h3>
+                <p class="text-slate-400 mt-2" x-text="currentProcessingStep"></p>
+            </div>
+
+            <!-- Progress -->
+            <div class="space-y-3 mb-6">
+                <template x-for="(actionId, index) in selectedActions" :key="actionId">
+                    <div class="flex items-center gap-3">
+                        <div :class="getStepStatus(index)" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            <svg x-show="processingIndex > index" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span x-show="processingIndex <= index" x-text="index + 1"></span>
+                        </div>
+                        <span :class="processingIndex >= index ? 'text-white' : 'text-slate-500'" class="flex-1" x-text="getActionName(actionId)"></span>
+                        <span x-show="processingIndex === index && !processingComplete" class="text-primary-400 text-sm">In progress...</span>
+                        <span x-show="processingIndex > index" class="text-green-400 text-sm">Done</span>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="h-2 bg-slate-700 rounded-full overflow-hidden mb-6">
+                <div class="h-full progress-bar transition-all duration-500" :style="'width: ' + processingProgress + '%'"></div>
+            </div>
+
+            <!-- Actions -->
+            <div x-show="processingComplete" class="flex gap-3">
+                <button @click="downloadResult()" class="flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-500 rounded-lg font-medium transition-colors">
+                    <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Download
+                </button>
+                <button @click="resetWorkflow()" class="flex-1 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-colors">
+                    Start New
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function workflowApp() {
+    return {
+        step: 1,
+        sourceType: null,
+        downloadUrl: '',
+        fetchingInfo: false,
+        videoInfo: null,
+        uploadedFile: null,
+        isDragging: false,
+        selectedActions: [],
+        processing: false,
+        showProcessingModal: false,
+        processingComplete: false,
+        processingIndex: 0,
+        processingProgress: 0,
+        currentProcessingStep: '',
+        resultFile: null,
+        selectedFormat: '',
+
+        // Auth state
+        authRequired: false,
+        authSiteName: '',
+        authMethod: 'login',
+        authSupportsLogin: true,
+        authSupportsCookies: true,
+        authUsername: '',
+        authPassword: '',
+        authCookies: '',
+
+        actionConfigs: {
+            compress: { preset: 'balanced' },
+            resize: { height: '1080' },
+            trim: { start: '00:00:00', end: '00:01:00' },
+            crop: { ratio: '16:9', x: 0, y: 0, width: 1920, height: 1080, useCustom: false },
+            split: { parts: 3 },
+            convert: { format: 'mp4', quality: 85 }
+        },
+
+        // Crop state
+        cropLoading: false,
+        cropImageLoaded: false,
+        cropImageSrc: '',
+        cropOrigWidth: 1920,
+        cropOrigHeight: 1080,
+        cropScale: 1,
+        cropDragging: false,
+        cropHandle: null,
+        cropStartX: 0,
+        cropStartY: 0,
+        cropStartLeft: 0,
+        cropStartTop: 0,
+        cropStartWidth: 0,
+        cropStartHeight: 0,
+
+        availableActions: [
+            { id: 'compress', name: 'Compress', description: 'Reduce file size', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>', color: 'bg-blue-500/20 text-blue-400' },
+            { id: 'resize', name: 'Resize', description: 'Change resolution', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>', color: 'bg-purple-500/20 text-purple-400' },
+            { id: 'trim', name: 'Trim', description: 'Cut start/end', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>', color: 'bg-amber-500/20 text-amber-400' },
+            { id: 'crop', name: 'Crop', description: 'Change aspect ratio', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>', color: 'bg-emerald-500/20 text-emerald-400' },
+            { id: 'split', name: 'Split', description: 'Divide into parts', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>', color: 'bg-rose-500/20 text-rose-400' },
+            { id: 'convert', name: 'Convert', description: 'Change format', icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>', color: 'bg-cyan-500/20 text-cyan-400' },
+        ],
+
+        get canProceedToStep2() {
+            if (this.sourceType === 'download') return this.videoInfo !== null;
+            if (this.sourceType === 'upload') return this.uploadedFile !== null;
+            return false;
+        },
+
+        async pasteUrl() {
+            try {
+                this.downloadUrl = await navigator.clipboard.readText();
+            } catch (e) {
+                showNotification('Error', 'Cannot access clipboard', 'error');
+            }
+        },
+
+        async fetchVideoInfo() {
+            if (!this.downloadUrl) return;
+            this.fetchingInfo = true;
+            this.authRequired = false;
+
+            try {
+                const formData = new FormData();
+                formData.append('url', this.downloadUrl);
+
+                // Add credentials if provided
+                if (this.authUsername) formData.append('username', this.authUsername);
+                if (this.authPassword) formData.append('password', this.authPassword);
+                if (this.authCookies) formData.append('cookies', this.authCookies);
+
+                const response = await fetch('/api/video/info', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    this.videoInfo = data;
+                    this.authRequired = false;
+                    showNotification('Success', `Found: ${data.title}`, 'success');
+                } else if (data.needs_auth) {
+                    // Show auth form
+                    this.authRequired = true;
+                    this.authSiteName = data.site_name || 'this site';
+                    this.authSupportsLogin = data.supports_login !== false;
+                    this.authSupportsCookies = data.supports_cookies !== false;
+                    this.authMethod = this.authSupportsLogin ? 'login' : 'cookies';
+                    showNotification('Auth Required', data.error, 'info');
+                } else {
+                    showNotification('Error', data.error || 'Failed to fetch video info', 'error');
+                }
+            } catch (e) {
+                showNotification('Error', 'Failed to fetch video info', 'error');
+            }
+            this.fetchingInfo = false;
+        },
+
+        handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) this.uploadedFile = file;
+        },
+
+        handleDrop(event) {
+            this.isDragging = false;
+            const file = event.dataTransfer.files[0];
+            if (file) this.uploadedFile = file;
+        },
+
+        formatFileSize(bytes) {
+            if (!bytes) return '';
+            if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + ' GB';
+            if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+            return (bytes / 1024).toFixed(1) + ' KB';
+        },
+
+        getSourceName() {
+            if (this.sourceType === 'download' && this.videoInfo) return this.videoInfo.title;
+            if (this.sourceType === 'upload' && this.uploadedFile) return this.uploadedFile.name;
+            return 'No source selected';
+        },
+
+        isImageSource() {
+            if (this.sourceType === 'upload' && this.uploadedFile) {
+                return this.uploadedFile.type.startsWith('image/');
+            }
+            return false;
+        },
+
+        toggleAction(actionId) {
+            const index = this.selectedActions.indexOf(actionId);
+            if (index === -1) {
+                this.selectedActions.push(actionId);
+            } else {
+                this.selectedActions.splice(index, 1);
+            }
+        },
+
+        getActionName(actionId) {
+            const action = this.availableActions.find(a => a.id === actionId);
+            return action ? action.name : actionId;
+        },
+
+        goToStep2() {
+            if (this.canProceedToStep2) this.step = 2;
+        },
+
+        goToStep3() {
+            if (this.selectedActions.length > 0) this.step = 3;
+        },
+
+        getStepStatus(index) {
+            if (this.processingIndex > index) return 'bg-green-500 text-white';
+            if (this.processingIndex === index) return 'bg-primary-500 text-white';
+            return 'bg-slate-700 text-slate-400';
+        },
+
+        async startProcessing() {
+            this.processing = true;
+            this.showProcessingModal = true;
+            this.processingComplete = false;
+            this.processingIndex = 0;
+            this.processingProgress = 0;
+            this.lastNotifiedStep = -1;
+
+            showNotification('Starting', 'Preparing your media workflow...', 'info');
+
+            try {
+                // Build form data
+                const formData = new FormData();
+
+                if (this.sourceType === 'download') {
+                    formData.append('source_type', 'download');
+                    formData.append('url', this.downloadUrl);
+                    // Pass credentials if used
+                    if (this.authUsername) formData.append('username', this.authUsername);
+                    if (this.authPassword) formData.append('password', this.authPassword);
+                    if (this.authCookies) formData.append('cookies', this.authCookies);
+                    if (this.selectedFormat) formData.append('format_id', this.selectedFormat);
+                } else {
+                    formData.append('source_type', 'upload');
+                    formData.append('file', this.uploadedFile);
+                }
+
+                formData.append('actions', JSON.stringify(this.selectedActions));
+                formData.append('configs', JSON.stringify(this.actionConfigs));
+
+                // Start pipeline
+                const response = await fetch('/api/pipeline/start', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Poll for progress
+                    this.pollProgress(data.task_id);
+                } else {
+                    throw new Error(data.error || 'Pipeline failed to start');
+                }
+            } catch (e) {
+                showNotification('Error', e.message, 'error');
+                this.showProcessingModal = false;
+                this.processing = false;
+            }
+        },
+
+        lastNotifiedStep: -1,
+
+        async pollProgress(taskId) {
+            const poll = async () => {
+                try {
+                    const response = await fetch(`/api/pipeline/status/${taskId}`);
+                    const data = await response.json();
+
+                    const prevStep = this.processingIndex;
+                    this.processingIndex = data.current_step || 0;
+                    this.processingProgress = data.progress || 0;
+                    this.currentProcessingStep = data.message || 'Processing...';
+
+                    // Show notification when step changes
+                    if (this.processingIndex > this.lastNotifiedStep && this.processingIndex < this.selectedActions.length) {
+                        const actionName = this.getActionName(this.selectedActions[this.processingIndex]);
+                        showNotification('Processing', `Step ${this.processingIndex + 1}: ${actionName}...`, 'info');
+                        this.lastNotifiedStep = this.processingIndex;
+                    }
+
+                    if (data.status === 'complete') {
+                        this.processingComplete = true;
+                        this.processingProgress = 100;
+                        this.resultFile = data.result_file;
+                        this.processing = false;
+                        this.lastNotifiedStep = -1;
+                        showNotification('Complete!', 'Your media is ready for download', 'success');
+                    } else if (data.status === 'error') {
+                        this.lastNotifiedStep = -1;
+                        throw new Error(data.error || 'Processing failed');
+                    } else {
+                        setTimeout(poll, 1000);
+                    }
+                } catch (e) {
+                    showNotification('Error', e.message, 'error');
+                    this.showProcessingModal = false;
+                    this.processing = false;
+                }
+            };
+            poll();
+        },
+
+        downloadResult() {
+            if (this.resultFile) {
+                window.location.href = `/files/download/${this.resultFile}`;
+            }
+        },
+
+        resetWorkflow() {
+            this.step = 1;
+            this.sourceType = null;
+            this.downloadUrl = '';
+            this.videoInfo = null;
+            this.uploadedFile = null;
+            this.selectedActions = [];
+            this.showProcessingModal = false;
+            this.processingComplete = false;
+            this.processing = false;
+            this.cropImageLoaded = false;
+            this.cropImageSrc = '';
+        },
+
+        // Crop functionality
+        async loadCropPreview() {
+            if (this.cropImageLoaded) return;
+            this.cropLoading = true;
+
+            try {
+                if (this.sourceType === 'download' && this.videoInfo?.thumbnail) {
+                    // Use YouTube thumbnail for preview
+                    this.cropImageSrc = this.videoInfo.thumbnail;
+                    // Estimate dimensions from common YouTube sizes
+                    this.cropOrigWidth = 1920;
+                    this.cropOrigHeight = 1080;
+                } else if (this.sourceType === 'upload' && this.uploadedFile) {
+                    // Create object URL for uploaded file
+                    if (this.uploadedFile.type.startsWith('video/')) {
+                        // For video, create a frame capture
+                        this.cropImageSrc = await this.captureVideoFrame(this.uploadedFile);
+                    } else if (this.uploadedFile.type.startsWith('image/')) {
+                        this.cropImageSrc = URL.createObjectURL(this.uploadedFile);
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load crop preview:', e);
+            }
+            this.cropLoading = false;
+        },
+
+        async captureVideoFrame(file) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                video.preload = 'metadata';
+                video.src = URL.createObjectURL(file);
+                video.onloadedmetadata = () => {
+                    this.cropOrigWidth = video.videoWidth;
+                    this.cropOrigHeight = video.videoHeight;
+                    video.currentTime = Math.min(1, video.duration / 2);
+                };
+                video.onseeked = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0);
+                    URL.revokeObjectURL(video.src);
+                    resolve(canvas.toDataURL('image/jpeg'));
+                };
+                video.onerror = reject;
+            });
+        },
+
+        onCropImageLoad() {
+            this.cropImageLoaded = true;
+            const img = document.getElementById('crop-image');
+            if (!img) return;
+
+            this.cropScale = this.cropOrigWidth / img.offsetWidth;
+
+            // Initialize crop box to 80% centered
+            this.$nextTick(() => {
+                this.initCropBox();
+            });
+        },
+
+        initCropBox() {
+            const img = document.getElementById('crop-image');
+            const box = document.getElementById('crop-box');
+            if (!img || !box) return;
+
+            const imgW = img.offsetWidth;
+            const imgH = img.offsetHeight;
+            const margin = imgW * 0.1;
+
+            box.style.left = margin + 'px';
+            box.style.top = margin + 'px';
+            box.style.width = (imgW - margin * 2) + 'px';
+            box.style.height = (imgH - margin * 2) + 'px';
+
+            this.updateCropCoords();
+        },
+
+        setCropRatio(ratio) {
+            this.actionConfigs.crop.ratio = ratio;
+            if (ratio === 'Custom') {
+                this.actionConfigs.crop.useCustom = true;
+                return;
+            }
+
+            this.actionConfigs.crop.useCustom = false;
+            const img = document.getElementById('crop-image');
+            const box = document.getElementById('crop-box');
+            if (!img || !box || !this.cropImageLoaded) return;
+
+            const imgW = img.offsetWidth;
+            const imgH = img.offsetHeight;
+
+            // Parse ratio
+            const [rw, rh] = ratio.split(':').map(Number);
+            const targetRatio = rw / rh;
+            const imgRatio = imgW / imgH;
+
+            let newW, newH;
+            if (targetRatio > imgRatio) {
+                newW = imgW * 0.9;
+                newH = newW / targetRatio;
+            } else {
+                newH = imgH * 0.9;
+                newW = newH * targetRatio;
+            }
+
+            box.style.width = newW + 'px';
+            box.style.height = newH + 'px';
+            box.style.left = ((imgW - newW) / 2) + 'px';
+            box.style.top = ((imgH - newH) / 2) + 'px';
+
+            this.updateCropCoords();
+        },
+
+        startCropDrag(e) {
+            const box = document.getElementById('crop-box');
+            if (!box) return;
+
+            const touch = e.touches ? e.touches[0] : e;
+            this.cropStartX = touch.clientX;
+            this.cropStartY = touch.clientY;
+            this.cropStartLeft = box.offsetLeft;
+            this.cropStartTop = box.offsetTop;
+            this.cropStartWidth = box.offsetWidth;
+            this.cropStartHeight = box.offsetHeight;
+
+            if (e.target.classList.contains('crop-handle')) {
+                this.cropHandle = e.target.dataset.handle;
+            } else {
+                this.cropDragging = true;
+            }
+
+            document.addEventListener('mousemove', this.onCropMove.bind(this));
+            document.addEventListener('mouseup', this.onCropEnd.bind(this));
+            document.addEventListener('touchmove', this.onCropMove.bind(this), { passive: false });
+            document.addEventListener('touchend', this.onCropEnd.bind(this));
+        },
+
+        onCropMove(e) {
+            if (!this.cropDragging && !this.cropHandle) return;
+            e.preventDefault();
+
+            const img = document.getElementById('crop-image');
+            const box = document.getElementById('crop-box');
+            if (!img || !box) return;
+
+            const touch = e.touches ? e.touches[0] : e;
+            const dx = touch.clientX - this.cropStartX;
+            const dy = touch.clientY - this.cropStartY;
+
+            const imgW = img.offsetWidth;
+            const imgH = img.offsetHeight;
+
+            if (this.cropDragging) {
+                // Move the box
+                let newLeft = Math.max(0, Math.min(this.cropStartLeft + dx, imgW - this.cropStartWidth));
+                let newTop = Math.max(0, Math.min(this.cropStartTop + dy, imgH - this.cropStartHeight));
+                box.style.left = newLeft + 'px';
+                box.style.top = newTop + 'px';
+            } else if (this.cropHandle) {
+                // Resize the box
+                let newLeft = this.cropStartLeft;
+                let newTop = this.cropStartTop;
+                let newWidth = this.cropStartWidth;
+                let newHeight = this.cropStartHeight;
+
+                const h = this.cropHandle;
+                if (h.includes('e')) newWidth = Math.max(50, Math.min(this.cropStartWidth + dx, imgW - newLeft));
+                if (h.includes('w')) {
+                    const maxDx = this.cropStartWidth - 50;
+                    const actualDx = Math.max(-this.cropStartLeft, Math.min(dx, maxDx));
+                    newLeft = this.cropStartLeft + actualDx;
+                    newWidth = this.cropStartWidth - actualDx;
+                }
+                if (h.includes('s')) newHeight = Math.max(50, Math.min(this.cropStartHeight + dy, imgH - newTop));
+                if (h.includes('n')) {
+                    const maxDy = this.cropStartHeight - 50;
+                    const actualDy = Math.max(-this.cropStartTop, Math.min(dy, maxDy));
+                    newTop = this.cropStartTop + actualDy;
+                    newHeight = this.cropStartHeight - actualDy;
+                }
+
+                // Apply aspect ratio if not custom
+                if (this.actionConfigs.crop.ratio !== 'Custom') {
+                    const [rw, rh] = this.actionConfigs.crop.ratio.split(':').map(Number);
+                    const targetRatio = rw / rh;
+                    if (h.includes('e') || h.includes('w')) {
+                        newHeight = newWidth / targetRatio;
+                    } else {
+                        newWidth = newHeight * targetRatio;
+                    }
+                }
+
+                box.style.left = newLeft + 'px';
+                box.style.top = newTop + 'px';
+                box.style.width = newWidth + 'px';
+                box.style.height = newHeight + 'px';
+            }
+
+            this.updateCropCoords();
+        },
+
+        onCropEnd() {
+            this.cropDragging = false;
+            this.cropHandle = null;
+            document.removeEventListener('mousemove', this.onCropMove.bind(this));
+            document.removeEventListener('mouseup', this.onCropEnd.bind(this));
+            document.removeEventListener('touchmove', this.onCropMove.bind(this));
+            document.removeEventListener('touchend', this.onCropEnd.bind(this));
+        },
+
+        updateCropCoords() {
+            const img = document.getElementById('crop-image');
+            const box = document.getElementById('crop-box');
+            if (!img || !box) return;
+
+            const scale = this.cropOrigWidth / img.offsetWidth;
+
+            this.actionConfigs.crop.x = Math.round(box.offsetLeft * scale);
+            this.actionConfigs.crop.y = Math.round(box.offsetTop * scale);
+            this.actionConfigs.crop.width = Math.round(box.offsetWidth * scale);
+            this.actionConfigs.crop.height = Math.round(box.offsetHeight * scale);
+            this.actionConfigs.crop.useCustom = true;
+        }
+    };
+}
+</script>
+{% endblock %}

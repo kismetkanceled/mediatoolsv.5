@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Convert Document</h2>
+<p class="text-muted">File: {{ file.original_filename }}</p>
+
+{% set is_pdf = file.original_filename.lower().endswith('.pdf') %}
+
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">Target Format</label>
+        <select name="format" class="form-select">
+            {% if is_pdf %}
+                <option value="md" selected>Markdown (Text Extraction)</option>
+                <option value="txt">TXT (Plain Text)</option>
+            {% else %}
+                <option value="html" selected>HTML (Web Page)</option>
+                <option value="docx">DOCX (Word)</option>
+                <option value="pdf">PDF (Printable)</option>
+                <option value="txt">TXT (Plain Text)</option>
+                <option value="md">Markdown</option>
+            {% endif %}
+        </select>
+        {% if is_pdf %}
+            <div class="form-text text-warning">Note: Converting FROM PDF extracts text/layout only. Images/formatting may be lost.</div>
+        {% else %}
+            <div class="form-text">PDF conversion includes Mermaid diagrams (requires TeX Live).</div>
+        {% endif %}
+    </div>
+    
+    <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary">Convert</button>
+        <a href="/files" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

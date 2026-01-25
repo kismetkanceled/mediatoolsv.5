@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Genie - Agent Test</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 24px; text-align: center; }
+        .header h1 { font-size: 24px; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .content { padding: 24px; }
+        .status { padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+        .status.success { background: #d1fae5; color: #065f46; }
+        .status.error { background: #fee2e2; color: #991b1b; }
+        .status.loading { background: #dbeafe; color: #1e40af; }
+        .section { margin-bottom: 24px; }
+        .section h3 { font-size: 16px; color: #374151; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .section h3::before { content: ''; width: 4px; height: 16px; background: #8b5cf6; border-radius: 2px; }
+        label { display: block; font-size: 14px; color: #6b7280; margin-bottom: 6px; }
+        textarea, input, select { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+        textarea:focus, input:focus, select:focus { outline: none; border-color: #8b5cf6; }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none; padding: 14px 24px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .result { background: #f9fafb; border-radius: 8px; padding: 16px; margin-top: 16px; }
+        .result h4 { font-size: 14px; color: #6b7280; margin-bottom: 8px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 6px 12px; border-radius: 20px; font-size: 13px; }
+        .tag-confidence { opacity: 0.8; font-size: 11px; margin-left: 4px; }
+        .caption-output { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; font-size: 14px; line-height: 1.6; }
+        .row { display: flex; gap: 12px; }
+        .row > * { flex: 1; }
+        .model-info { font-size: 12px; color: #9ca3af; margin-top: 8px; }
+        .tabs { display: flex; border-bottom: 2px solid #e5e7eb; margin-bottom: 20px; }
+        .tab { padding: 12px 20px; cursor: pointer; font-weight: 500; color: #6b7280; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .tab:hover { color: #8b5cf6; }
+        .tab.active { color: #8b5cf6; border-bottom-color: #8b5cf6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Impact Genie</h1>
+            <p>AI-Powered Content Assistant</p>
+        </div>
+        <div class="content">
+            <div id="status" class="status loading">Checking API connection...</div>
+
+            <div class="tabs">
+                <div class="tab active" data-tab="tags">Tag Generator</div>
+                <div class="tab" data-tab="caption">Caption Generator</div>
+            </div>
+
+            <!-- Tag Generator -->
+            <div id="tags-tab" class="tab-content active">
+                <div class="section">
+                    <h3>Generate Hashtags</h3>
+                    <label>Your Caption</label>
+                    <textarea id="tagCaption" placeholder="Enter your caption here... e.g., Beautiful sunset at the beach with golden hour vibes"></textarea>
+
+                    <div class="row" style="margin-top: 12px;">
+                        <div>
+                            <label>Platform</label>
+                            <select id="tagPlatform">
+                                <option value="instagram">Instagram</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="twitter">Twitter</option>
+                                <option value="onlyfans">OnlyFans</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn" id="generateTags" style="margin-top: 16px;">Generate Tags</button>
+
+                    <div id="tagResult" class="result" style="display: none;">
+                        <h4>Suggested Tags</h4>
+                        <div id="tagsList" class="tags"></div>
+                        <div id="tagModelInfo" class="model-info"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Caption Generator -->
+            <div id="caption-tab" class="tab-content">
+                <div class="section">
+                    <h3>Generate Caption</h3>
+                    <label>Describe your image/content</label>
+                    <textarea id="captionContext" placeholder="Describe what's in your image... e.g., Photo of me at a coffee shop with a latte"></textarea>
+
+                    <div class="row" style="margin-top: 12px;">
+                        <div>
+                            <label>Platform</label>
+                            <select id="captionPlatform">
+                                <option value="instagram">Instagram</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="twitter">Twitter</option>
+                                <option value="onlyfans">OnlyFans</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Tone</label>
+                            <select id="captionTone">
+                                <option value="casual">Casual</option>
+                                <option value="professional">Professional</option>
+                                <option value="funny">Funny</option>
+                                <option value="flirty">Flirty</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn" id="generateCaption" style="margin-top: 16px;">Generate Caption</button>
+
+                    <div id="captionResult" class="result" style="display: none;">
+                        <h4>Generated Caption</h4>
+                        <div id="captionOutput" class="caption-output"></div>
+                        <div id="captionModelInfo" class="model-info"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Will use proxied API through nginx - add proxy config in Plesk first
+        const API_BASE = window.location.origin;
+        const USER_ID = 'test-user-' + Math.random().toString(36).substr(2, 9);
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Check API status
+        async function checkStatus() {
+            const statusEl = document.getElementById('status');
+            try {
+                const res = await fetch(API_BASE + '/health');
+                const data = await res.json();
+                statusEl.className = 'status success';
+                statusEl.textContent = `Connected to ${data.service} v${data.version}`;
+            } catch (e) {
+                statusEl.className = 'status error';
+                statusEl.innerHTML = `Cannot connect to API at ${API_BASE}. <br><small>Make sure the backend is running and add the proxy config in Plesk.</small>`;
+            }
+        }
+
+        // Generate Tags
+        document.getElementById('generateTags').addEventListener('click', async () => {
+            const btn = document.getElementById('generateTags');
+            const caption = document.getElementById('tagCaption').value;
+            const platform = document.getElementById('tagPlatform').value;
+
+            if (!caption.trim()) {
+                alert('Please enter a caption');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+
+            try {
+                const res = await fetch(API_BASE + '/api/suggest-tags', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ caption, platform, user_id: USER_ID })
+                });
+                const data = await res.json();
+
+                const resultEl = document.getElementById('tagResult');
+                const listEl = document.getElementById('tagsList');
+                const modelEl = document.getElementById('tagModelInfo');
+
+                resultEl.style.display = 'block';
+                listEl.innerHTML = data.tags.map(t =>
+                    `<span class="tag">${t.tag}<span class="tag-confidence">${Math.round(t.confidence * 100)}%</span></span>`
+                ).join('');
+                modelEl.textContent = `Model: ${data.model_used} | Response time: ${(data.response_time_ms / 1000).toFixed(1)}s`;
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Generate Tags';
+        });
+
+        // Generate Caption
+        document.getElementById('generateCaption').addEventListener('click', async () => {
+            const btn = document.getElementById('generateCaption');
+            const context = document.getElementById('captionContext').value;
+            const platform = document.getElementById('captionPlatform').value;
+            const tone = document.getElementById('captionTone').value;
+
+            if (!context.trim()) {
+                alert('Please describe your content');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+
+            try {
+                // Using suggest-tags as a workaround since caption requires image
+                const res = await fetch(API_BASE + '/api/suggest-tags', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        caption: `Generate a ${tone} caption for ${platform} about: ${context}`,
+                        platform,
+                        user_id: USER_ID
+                    })
+                });
+                const data = await res.json();
+
+                const resultEl = document.getElementById('captionResult');
+                const outputEl = document.getElementById('captionOutput');
+                const modelEl = document.getElementById('captionModelInfo');
+
+                resultEl.style.display = 'block';
+                // Show tags as caption suggestions
+                outputEl.textContent = data.tags.length > 0
+                    ? data.tags.map(t => t.reason || t.tag).join(' ')
+                    : 'No caption generated. Try a more detailed description.';
+                modelEl.textContent = `Model: ${data.model_used} | Response time: ${(data.response_time_ms / 1000).toFixed(1)}s`;
+            } catch (e) {
+                alert('Error: ' + e.message);
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Generate Caption';
+        });
+
+        // Initial status check
+        checkStatus();
+    </script>
+</body>
+</html>

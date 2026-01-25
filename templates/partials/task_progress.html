@@ -1,0 +1,113 @@
+{% if status == 'processing' or status == 'starting' %}
+<div class="bg-gray-900 rounded-lg p-4"
+     hx-get="/task/progress/{{ task_id }}"
+     hx-trigger="every 1s"
+     hx-target="this"
+     hx-swap="outerHTML"
+     data-task-id="{{ task_id }}"
+     data-percent="{{ percent|round(0)|int }}"
+     data-status="{{ status }}">
+    <div class="flex items-center justify-between mb-2">
+        <span class="text-sm text-gray-300">
+            {% if current_file %}
+                Processing: {{ current_file }}
+            {% else %}
+                {{ message or 'Processing...' }}
+            {% endif %}
+        </span>
+        <span class="text-sm text-primary font-medium">{{ percent|round(1) }}%</span>
+    </div>
+    <div class="w-full bg-gray-700 rounded-full h-2.5 mb-2">
+        <div class="bg-primary h-2.5 rounded-full transition-all duration-300"
+             style="width: {{ percent }}%"></div>
+    </div>
+    <div class="flex justify-between text-xs text-gray-500">
+        <span>{{ operation or 'Processing' }}</span>
+        <span>{{ current_index or 0 }} / {{ total_files }} files</span>
+    </div>
+</div>
+
+{% elif status == 'completed' %}
+<div class="bg-green-900/30 border border-green-700 rounded-lg p-4 fade-in"
+     data-task-id="{{ task_id }}"
+     data-percent="100"
+     data-status="completed"
+     data-final="true">
+    <div class="flex items-start space-x-3">
+        <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+        <div class="flex-1">
+            <p class="text-green-400 font-medium">{{ message or 'Operation completed successfully!' }}</p>
+            {% if results %}
+            <div class="mt-3 space-y-1 max-h-48 overflow-y-auto">
+                {% for result in results %}
+                <div class="text-sm {% if result.success %}text-gray-300{% else %}text-red-400{% endif %}">
+                    {% if result.success %}
+                    <span class="text-green-500">&#10003;</span>
+                    {% else %}
+                    <span class="text-red-500">&#10007;</span>
+                    {% endif %}
+                    {{ result.input or result.filename or 'File' }}
+                    {% if result.dimensions %} - {{ result.dimensions }}{% endif %}
+                    {% if result.reduction %} ({{ result.reduction }} smaller){% endif %}
+                    {% if result.error %} - {{ result.error }}{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <p class="text-sm text-gray-400 mt-2">
+                Processed: {{ success_count }} successful
+                {% if failed_count %}, {{ failed_count }} failed{% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+
+{% elif status == 'failed' %}
+<div class="bg-red-900/30 border border-red-700 rounded-lg p-4 fade-in"
+     data-task-id="{{ task_id }}"
+     data-percent="{{ percent }}"
+     data-status="failed"
+     data-final="true">
+    <div class="flex items-start space-x-3">
+        <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+        <div>
+            <p class="text-red-400 font-medium">{{ message or 'Operation failed' }}</p>
+            {% if error %}
+            <p class="text-sm text-gray-400 mt-1">{{ error }}</p>
+            {% endif %}
+            {% if results %}
+            <div class="mt-3 space-y-1">
+                {% for result in results %}
+                {% if not result.success %}
+                <div class="text-sm text-red-400">
+                    <span class="text-red-500">&#10007;</span>
+                    {{ result.input or result.filename or 'File' }}
+                    {% if result.error %} - {{ result.error }}{% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="bg-gray-900 rounded-lg p-4"
+     hx-get="/task/progress/{{ task_id }}"
+     hx-trigger="every 1s"
+     hx-target="this"
+     hx-swap="outerHTML"
+     data-task-id="{{ task_id }}"
+     data-percent="0"
+     data-status="{{ status }}">
+    <div class="flex items-center space-x-3">
+        <div class="spinner w-5 h-5 border-2 border-primary border-t-transparent rounded-full"></div>
+        <span class="text-gray-300">{{ message or 'Initializing...' }}</span>
+    </div>
+</div>
+{% endif %}

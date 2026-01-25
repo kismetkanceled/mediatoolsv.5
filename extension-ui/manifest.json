@@ -1,0 +1,53 @@
+{
+  "manifest_version": 2,
+  "name": "Impact Genie",
+  "version": "2.0.0",
+  "description": "AI-powered content assistant for creators. Generate captions, suggest tags, and automate posting.",
+  "icons": {
+    "48": "icon48.png",
+    "96": "icon96.png",
+    "128": "icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "notifications",
+    "cookies",
+    "https://*.onlyfans.com/*",
+    "https://*.fansly.com/*",
+    "https://*.pornhub.com/*",
+    "https://*.manyvids.com/*",
+    "https://impactgenie.me/*"
+  ],
+  "browser_action": {
+    "default_popup": "index.html",
+    "default_icon": {
+      "48": "icon48.png",
+      "96": "icon96.png"
+    },
+    "default_title": "Impact Genie"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.onlyfans.com/*",
+        "https://*.fansly.com/*",
+        "https://*.pornhub.com/*"
+      ],
+      "js": ["contentScript.js"]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "impactgenie@impactgenie.me",
+      "strict_min_version": "109.0"
+    },
+    "gecko_android": {
+      "strict_min_version": "113.0"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Resize Image</h2>
+<div class="alert alert-info">
+    Current Size: <strong>{{ info.width }} x {{ info.height }}</strong> px
+</div>
+
+<form method="post">
+    <label class="form-label">Scale Percentage</label>
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <input type="range" class="form-range" name="percent" min="10" max="200" value="50" step="10" oninput="out.value = this.value + '%'">
+        <output id="out" class="fw-bold fs-4">50%</output>
+    </div>
+    
+    <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary btn-lg">Resize</button>
+        <a href="/files" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

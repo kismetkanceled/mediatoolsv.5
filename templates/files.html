@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col"><h2>File Manager</h2></div>
+</div>
+
+<div class="card p-3 bg-light mb-4">
+    <form method=post enctype=multipart/form-data class="row g-3">
+        <div class="col-auto flex-grow-1"><input type=file name=file class="form-control"></div>
+        <div class="col-auto"><input type=submit value="Upload" class="btn btn-success"></div>
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark"><tr><th>File</th><th>Type</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for file in files %}
+            {% set ftype = get_file_type(file.original_filename) %}
+            <tr>
+                <td>
+                    <div class="fw-bold text-break">{{ file.original_filename }}</div>
+                    <small class="text-muted">{{ (file.size_bytes / 1024 / 1024)|round(2) }} MB</small>
+                </td>
+                <td>
+                    <span class="badge bg-{{ 'info' if ftype == 'image' else 'warning' if ftype == 'video' else 'secondary' }}">
+                        {{ ftype|upper }}
+                    </span>
+                </td>
+                <td>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Options
+                        </button>
+                        <ul class="dropdown-menu">
+                            
+                            <!-- 1. Processing Options (Conditional) -->
+                            {% if ftype == 'document' %}
+                                <li><a class="dropdown-item" href="/doc_convert/{{ file.uuid }}">🔄 Convert Format</a></li>
+                            
+                            {% elif ftype == 'image' %}
+                                <li><a class="dropdown-item" href="/convert/{{ file.uuid }}">🔄 Convert Format</a></li>
+                                <li><a class="dropdown-item" href="/crop/{{ file.uuid }}">✂️ Crop</a></li>
+                                <li><a class="dropdown-item" href="/resize/{{ file.uuid }}">📐 Resize</a></li>
+                            
+                            {% elif ftype == 'video' %}
+                                <li><a class="dropdown-item" href="/compress/{{ file.uuid }}">📉 Compress</a></li>
+                                <li><a class="dropdown-item" href="/crop/{{ file.uuid }}">✂️ Crop</a></li>
+                                <li><a class="dropdown-item" href="/resize/{{ file.uuid }}">📐 Resize</a></li>
+                            
+                            {% else %}
+                                <li><span class="dropdown-item disabled text-muted">No process actions</span></li>
+                            {% endif %}
+                            
+                            <!-- 2. Divider -->
+                            <li><hr class="dropdown-divider"></li>
+                            
+                            <!-- 3. Delete Action (Unconditional) -->
+                            <li>
+                                <a class="dropdown-item text-danger fw-bold" href="/files/delete/{{ file.uuid }}" onclick="return confirm('Permanently delete {{ file.original_filename }}?');">
+                                    🗑️ Delete File
+                                </a>
+                            </li>
+                            
+                        </ul>
+                    </div>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3">No files found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

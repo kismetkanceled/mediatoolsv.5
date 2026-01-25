@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+
+    <link rel="icon" type="image/png" href="/static/img/icon.png">
+    <meta name="theme-color" content="#1f2937">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        accent: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .htmx-indicator { display: none; }
+        .htmx-request .htmx-indicator { display: inline-block; }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner { animation: spin 1s linear infinite; }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Platform colors */
+        .twitter { background-color: #1DA1F2; }
+        .instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
+        .tiktok { background-color: #000000; }
+        .snapchat { background-color: #FFFC00; color: #000; }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="h-full bg-gray-900 text-gray-100">
+    <div class="min-h-full flex flex-col">
+        <nav class="bg-gray-800 border-b border-gray-700">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <a href="{{ url_for('index') }}" class="flex items-center space-x-2">
+                            <span class="text-2xl">C</span>
+                            <span class="text-xl font-bold text-white">{{ app_name }}</span>
+                        </a>
+                    </div>
+
+                    <div class="hidden md:flex space-x-4">
+                        <a href="{{ url_for('index') }}" class="px-3 py-2 rounded-md text-sm font-medium {% if request.endpoint == 'index' %}bg-gray-900 text-white{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('files') }}" class="px-3 py-2 rounded-md text-sm font-medium {% if request.endpoint == 'files' %}bg-gray-900 text-white{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            File Manager
+                        </a>
+                        <a href="{{ url_for('tasks') }}" class="px-3 py-2 rounded-md text-sm font-medium {% if request.endpoint == 'tasks' %}bg-gray-900 text-white{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            Tasks & Results
+                        </a>
+                        <a href="{{ url_for('download') }}" class="px-3 py-2 rounded-md text-sm font-medium {% if request.endpoint == 'download' %}bg-gray-900 text-white{% else %}text-gray-300 hover:bg-gray-700 hover:text-white{% endif %}">
+                            Downloader
+                        </a>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <span class="text-gray-300 text-sm">{{ current_user.username if current_user else 'Guest' }}</span>
+                        </div>
+                </div>
+
+                <div class="md:hidden pb-3 space-y-1">
+                    <a href="{{ url_for('index') }}" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-700">Dashboard</a>
+                    <a href="{{ url_for('files') }}" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-700">File Manager</a>
+                    <a href="{{ url_for('tasks') }}" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-700">Tasks</a>
+                    <a href="{{ url_for('download') }}" class="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:bg-gray-700">Downloader</a>
+                </div>
+            </div>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+                    {% for category, message in messages %}
+                        <div class="mb-2 p-4 rounded-lg fade-in {% if category == 'error' %}bg-red-600{% elif category == 'success' %}bg-green-600{% elif category == 'warning' %}bg-yellow-600{% else %}bg-blue-600{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <main class="flex-1 max-w-7xl w-full mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="bg-gray-800 border-t border-gray-700 mt-auto">
+            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
+                <p class="text-center text-gray-400 text-sm">
+                    {{ app_name }} v{{ version }}
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-green-600',
+                error: 'bg-red-600',
+                warning: 'bg-yellow-600',
+                info: 'bg-blue-600'
+            };
+            toast.className = `${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg fade-in`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

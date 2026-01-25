@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Modify - DroidMate Web{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div>
+        <h1 class="text-3xl font-bold text-white">Modify</h1>
+        <p class="text-gray-400 mt-2">Trim, join, and compress videos</p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-700">
+        <nav class="flex space-x-8">
+            <button onclick="showTab('trim')" id="tab-trim" class="tab-btn py-4 px-1 border-b-2 border-primary text-primary font-medium">
+                Trim
+            </button>
+            <button onclick="showTab('join')" id="tab-join" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                Join
+            </button>
+            <button onclick="showTab('compress')" id="tab-compress" class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-400 hover:text-gray-300 font-medium">
+                Compress
+            </button>
+        </nav>
+    </div>
+
+    <!-- Trim Video -->
+    <div id="panel-trim" class="tab-panel">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Trim Video</h2>
+            <p class="text-gray-400 mb-4">Extract a portion of a video by specifying start and end times</p>
+            <form hx-post="/modify/trim" hx-target="#trim-result" hx-indicator="#trim-spinner">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Video</label>
+                    <div id="trim-files" hx-get="/files?type=video&selectable=true&single=true" hx-trigger="load, revealed" class="max-h-48 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                        <p class="text-gray-400">Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Time Range -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Time Range</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm text-gray-400">Start Time</label>
+                            <input type="text" name="start_time" placeholder="00:00:00" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none" pattern="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?">
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-400">End Time</label>
+                            <input type="text" name="end_time" placeholder="00:01:00" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white focus:border-primary focus:outline-none" pattern="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?">
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Format: HH:MM:SS or MM:SS</p>
+                </div>
+
+                <!-- Fast Mode -->
+                <div class="mb-6">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" name="fast_mode" checked class="w-5 h-5 text-primary bg-gray-900 border-gray-700 rounded focus:ring-primary">
+                        <span class="text-gray-300">Fast mode (copy codec, less accurate)</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="trim-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Trim
+                </button>
+            </form>
+            <div id="trim-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Join Videos -->
+    <div id="panel-join" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Join Videos</h2>
+            <p class="text-gray-400 mb-4">Combine multiple videos into one (select 2-5 videos)</p>
+            <form hx-post="/modify/join" hx-target="#join-result" hx-indicator="#join-spinner">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Videos (2-5)</label>
+                    <div id="join-files" hx-get="/files?type=video&selectable=true" hx-trigger="revealed" class="max-h-64 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                        <p class="text-gray-400">Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Force Re-encode -->
+                <div class="mb-6">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" name="force_reencode" class="w-5 h-5 text-primary bg-gray-900 border-gray-700 rounded focus:ring-primary">
+                        <span class="text-gray-300">Force re-encode (slower, but handles incompatible videos)</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="join-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Join
+                </button>
+            </form>
+            <div id="join-result" class="mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Compress Video -->
+    <div id="panel-compress" class="tab-panel hidden">
+        <div class="bg-gray-800 rounded-lg border border-gray-700 p-6">
+            <h2 class="text-xl font-semibold text-white mb-4">Compress Video</h2>
+            <p class="text-gray-400 mb-4">Reduce video file size with quality presets</p>
+            <form hx-post="/modify/compress" hx-target="#compress-result" hx-indicator="#compress-spinner">
+                <!-- File Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Select Videos</label>
+                    <div id="compress-files" hx-get="/files?type=video&selectable=true" hx-trigger="revealed" class="max-h-64 overflow-y-auto bg-gray-900 rounded-lg p-4">
+                        <p class="text-gray-400">Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Compression Profile -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Compression Profile</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex flex-col items-center p-4 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="profile" value="balanced" class="sr-only peer" checked>
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">Balanced</span>
+                            <span class="text-xs text-gray-500 mt-1">~50% reduction</span>
+                        </label>
+                        <label class="flex flex-col items-center p-4 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="profile" value="high" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">High</span>
+                            <span class="text-xs text-gray-500 mt-1">~70% reduction</span>
+                        </label>
+                        <label class="flex flex-col items-center p-4 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="profile" value="extreme" class="sr-only peer">
+                            <span class="peer-checked:text-primary text-gray-400 font-medium">Extreme</span>
+                            <span class="text-xs text-gray-500 mt-1">Quality loss</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Codec -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Video Codec</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="codec" value="h264" class="sr-only peer" checked>
+                            <div class="text-center">
+                                <span class="peer-checked:text-primary text-gray-400 font-medium">H.264</span>
+                                <p class="text-xs text-gray-500">Compatible</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center justify-center p-3 bg-gray-900 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors">
+                            <input type="radio" name="codec" value="h265" class="sr-only peer">
+                            <div class="text-center">
+                                <span class="peer-checked:text-primary text-gray-400 font-medium">H.265/HEVC</span>
+                                <p class="text-xs text-gray-500">Better compression</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg transition-colors">
+                    <span id="compress-spinner" class="htmx-indicator spinner inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+                    Compress
+                </button>
+            </form>
+            <div id="compress-result" class="mt-6"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('border-primary', 'text-primary');
+            b.classList.add('border-transparent', 'text-gray-400');
+        });
+
+        document.getElementById('panel-' + tabName).classList.remove('hidden');
+        const tab = document.getElementById('tab-' + tabName);
+        tab.classList.add('border-primary', 'text-primary');
+        tab.classList.remove('border-transparent', 'text-gray-400');
+    }
+</script>
+{% endblock %}

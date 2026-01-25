@@ -1,0 +1,52 @@
+
+{% if files %}
+<div class="space-y-2">
+    {% for file in files %}
+    <label class="file-item flex items-center space-x-3 p-2 rounded hover:bg-gray-700 cursor-pointer transition-colors active:bg-gray-600" style="-webkit-tap-highlight-color: transparent;">
+        {% if selectable %}
+        <input type="checkbox" name="files" value="{{ file.path }}" class="file-checkbox w-5 h-5 text-primary bg-gray-900 border-gray-600 rounded focus:ring-primary focus:ring-2 cursor-pointer" style="min-width: 20px;">
+        {% endif %}
+        <div class="flex-1 min-w-0">
+            <p class="text-sm text-gray-300 truncate">{{ file.name }}</p>
+            <p class="text-xs text-gray-500">{{ file.size }} | {{ file.type }}</p>
+        </div>
+        {% if file.type == 'video' and file.duration %}
+        <span class="text-xs text-gray-500">{{ file.duration }}</span>
+        {% endif %}
+    </label>
+    {% endfor %}
+</div>
+{% if selectable %}
+<div class="mt-3 flex space-x-2 items-center">
+    <button type="button" onclick="selectAllFiles(this)" class="text-xs text-primary hover:text-indigo-400 active:text-indigo-300 py-1 px-2">Select All</button>
+    <span class="text-gray-600">|</span>
+    <button type="button" onclick="clearAllFiles(this)" class="text-xs text-primary hover:text-indigo-400 active:text-indigo-300 py-1 px-2">Clear</button>
+    <span class="ml-auto text-xs text-gray-500 selected-count"></span>
+</div>
+<script>
+function selectAllFiles(btn) {
+    const container = btn.closest('[id]');
+    container.querySelectorAll('input[name=files]').forEach(c => c.checked = true);
+    updateSelectedCount(container);
+}
+function clearAllFiles(btn) {
+    const container = btn.closest('[id]');
+    container.querySelectorAll('input[name=files]').forEach(c => c.checked = false);
+    updateSelectedCount(container);
+}
+function updateSelectedCount(container) {
+    const count = container.querySelectorAll('input[name=files]:checked').length;
+    const countEl = container.querySelector('.selected-count');
+    if (countEl) countEl.textContent = count > 0 ? count + ' selected' : '';
+}
+// Add change listeners
+document.currentScript.parentElement.querySelectorAll('input[name=files]').forEach(cb => {
+    cb.addEventListener('change', function() {
+        updateSelectedCount(this.closest('[id]'));
+    });
+});
+</script>
+{% endif %}
+{% else %}
+<p class="text-gray-500 text-sm">No files found</p>
+{% endif %}
