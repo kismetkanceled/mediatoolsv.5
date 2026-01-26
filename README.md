@@ -104,17 +104,24 @@ impactgenie/
 │   │   │   ├── stagehand.py    # Browser automation
 │   │   │   ├── feedback.py     # User feedback
 │   │   │   └── auth.py         # Authentication
+├── backend/                    # FastAPI Backend
+│   ├── (**) not sure what to call these but they will be a sst of prefefined variable inputs, prolly structure and output data integration rules
+│   │   ├── **Power Admin   # Source Data**
+│   │   └── **Power Admin   # Create Actions**
+│   │   └── **Power Admin   # Create Activities**
+│   │   └── **Power Admin   # Create Collections**
+│   │   └── **Power Admin   # Edit Relationships**
+│   │   └── **Power Admin   # Directus Management**
 │   │   ├── services/
 │   │   │   ├── llm_service.py  # Ollama + Claude integration
 │   │   │   └── personalization_service.py
+│   │   │   └── **Prime Dieective -file is primary prompt**
+│   │   │   └── **Memory Modifications - access to per user and overall memory context wimdows to modify as power admin**
 │   │   └── main.py
 │   ├── Dockerfile
 │   └── requirements.txt
 │
-├── automation/stagehand/       # Browser Automation Service
-│   ├── server.js               # Express + Playwright
-│   ├── Dockerfile
-│   └── package.json
+├── Agent Access        # Browser Platform and Extension Alternative Entry point
 │
 ├── extension/                  # Chrome Extension
 │   ├── src/
@@ -130,11 +137,21 @@ impactgenie/
 │   └── schema.json
 │
 ├── schemas/                    # Database Schemas
-│   └── directus/
+│   └── directus
 │
-├── docker-compose.yml          # Service orchestration
-├── agent-chat.html             # Web UI (standalone)
-├── agent-test.html             # Testing interface
+├── automation/stagehand/       # Browser Automation Service
+│   ├── dist/                   # Built extension
+│   └── manifest.jst
+│   ├── distance
+│
+├── broserr application/       # UI front end `
+welcome,                       # has select upload or download plus conversion Window, user icon linked to signuo or q generic profile for unregistered users
+    ├── agent-chat.html         # 
+    ├── agent-test.html         # Testing interface                    
+    ├── automation/stagehand/       #
+│   └── manifest.json p
+├── clarifying             # Wselect upload or download eb UI (**moves to a new browser based**)
+├── processing            # Testing interface
 └── .env                        # Environment config
 ```
 
@@ -146,7 +163,7 @@ impactgenie/
 - User preference learning and personalization
 - Claude API fallback for premium quality
 
-### 2. mediatools (Companion Repository)
+### 2. mediatools (Companion Repositor
 
 **Location:** `/var/www/vhosts/impactgenie.me/httpdocs/`
 **Repository:** `github.com/kismetkanceled/mediatools`
